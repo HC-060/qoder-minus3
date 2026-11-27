@@ -9,7 +9,7 @@
 | `cacheKey` | `export function createDataVersion(sourceVersions: readonly string[]): string` | 将带标签版本维度排序后无歧义拼接，返回 SHA-256 的前 8 位十六进制字符。 |
 | `cacheKey` | `export function createCacheKey(input: CacheKeyInput): string` | 将 `sceneId`、`revision`、规范化 AOI 哈希、带标签版本和 Field 内容摘要组合成稳定缓存键。 |
 | `time` | `export function parseIsoToEpoch(iso: string): number \| null` | 严格解析带时区的 ISO 8601 输入，返回 epoch milliseconds；非法输入返回 `null`。 |
-| `time` | `export function toIsoString(epochMs: number): string` | 将 epoch milliseconds 确定性格式化为 UTC ISO 8601；非法输入抛错。 |
+| `time` | `export function toIsoString(epochMs: number): string` | 将整秒 epoch milliseconds 确定性格式化为秒精度 UTC ISO 8601；非法或非整秒输入抛错。 |
 | `idempotency` | `export function resolveIdempotency<TResult>(requestId: string, input: unknown, existing: IdempotencyRecord<TResult> \| null, now: number): IdempotencyDecision<TResult>` | 保留 24 小时；期内同 ID 同输入返回原结果，不同输入冲突，到期返回 `expired`。 |
 | `rateLimit` | `export function validateSession(input: SessionValidationInput): SessionValidationDecision` | 接收外部匿名会话标识和 UTC 毫秒时间，按固定 7 天有效期校验；缺失值返回 `missingReason`。 |
 | `rateLimit` | `export function checkRateLimit(input: RateLimitInput): RateLimitDecision` | 先校验会话；单会话总量上限 1，全局总量上限 20，不设时间窗或按天重置。 |
@@ -127,7 +127,8 @@ export type FallbackDecision<TValue = unknown> =
 ### 数据版本
 
 - 输入必须是非空的带标签版本字符串数组；空数组、空值或缺少 `label:value` 的字符串会被拒绝，不用空哈希冒充缺失数据。
-- 标签使用小写字母开头的 `[a-z][a-z0-9_]*`，值必须非空。约定标签：`source:` 表示来源版本，`dataset:` 表示数据集版本，`model:` 表示模型版本，`method:` 表示方法/程序版本，`fields:` 保留给 Field 集合摘要。
+- 标签使用小写字母开头的 `[a-z][a-z0-9_]*`，值必须非空。约定标签：`model:` 表示模型版本，`method:` 表示方法/程序版本，`dataset:` 表示数据集版本，`source:` 表示来源版本，`fields:` 保留给 Field 集合摘要。
+- 生成缓存键时强制要求至少一个 `model:` 和一个 `method:` 项；缺少任一前缀直接抛错。`dataset:` 与 `source:` 为可选维度，存在则参与计算，不强制。
 - 模型与方法版本必须分别带标签，例如 `model:qmodel_38max@v1`、`method:temp-decay@v0.1`；标签来源为实际执行环境、数据目录或 B 冻结的方法版本，不得由核心猜测。
 - 先复制并按 JavaScript 字符串顺序排序，不修改调用方数组；重复版本保留，以反映来源数量。
 - 每个版本编码为 `UTF-16 长度:版本字符串` 后拼接，避免不同维度列表产生相同明文。
@@ -151,7 +152,7 @@ export type FallbackDecision<TValue = unknown> =
 对复核问题的明确回答：
 
 - **时间窗**：不作为独立字段直接出现在键字符串中，由不可变的 `Scene.revision` 间接绑定。`time_window` 变化必须生成新 revision；适配层不得跨 revision 复用缓存。
-- **模型与方法版本**：在键内，通过带标签的 `dataVersions` 进入 SHA-256。调用方必须传入 `model:<模型版本>`、`method:<方法版本>`、`dataset:<数据集版本>` 和 `source:<来源版本>`；标签与值共同参与哈希，模型标签或值不同都会生成不同键。
+- **模型与方法版本**：在键内，通过带标签的 `dataVersions` 进入 SHA-256。生成缓存键时 `model:` 与 `method:` 均为必需项；`dataset:` 与 `source:` 可选，存在时参与计算。标签与值共同参与哈希，模型标签或值不同都会生成不同键。
 - **关键参数（温度、时长、作物）**：Scene 约束中的阈值、任务时长和假设随 Scene revision 变化；作物及地块属性通过 Field 内容摘要入键。若适配层允许这些输入在 Scene 之外变化，必须先把它们纳入 revision 或版本维度，否则不得命中缓存。
 - **Field 变化是否必然产生新 Scene revision**：契约不保证。`Scene.field_refs` 仅含 `field_id`，`Field` schema 没有 revision/version 字段，因此不能把 Field 变化寄托在 Scene revision 上。本轮将引用 Field 的完整内容快照按 `field_id` 排序后计算 SHA-256，并把 `fields:<摘要>` 并入 `dataVersions`；同一 Scene 只改一个 Field 的测试已验证键一定不同。
 - **Field 快照输入**：核心只要求每个快照是非空 `field_id` 的 JSON 对象，不重复实现 Field schema 校验；适配层必须传入已经通过契约校验的完整 Field 快照。
@@ -182,7 +183,7 @@ export type FallbackDecision<TValue = unknown> =
 
 - 本卡覆盖 GW-CORE-003 的“核心不解析/不输出 ISO”边界：核心现在提供确定性的 ISO ↔ epoch 转换纯函数。
 - `parseIsoToEpoch(iso)` 只接受带 `Z` 或 `±HH:mm` 时区的 ISO 8601 字符串，返回 epoch milliseconds；缺少时区、非法日期、非法偏移或非字符串返回 `null`，不会静默返回 0。
-- `toIsoString(epochMs)` 只接受安全整数 epoch milliseconds，输出固定 UTC 格式 `YYYY-MM-DDTHH:mm:ss.sssZ`；非法或超出四位年份范围的值抛错。
+- `toIsoString(epochMs)` 只接受可整除 1000 的安全整数，输出固定 UTC 秒精度格式 `YYYY-MM-DDTHH:mm:ssZ`，不带毫秒；非法、非整秒或超出四位年份范围的值抛错，避免静默截断亚秒精度。
 - 允许使用 `Date`，但仅对显式传入的 ISO 字符串或 epoch 值做确定性解析/格式化；不调用 `Date.now()`，不读取系统当前时间，不依赖服务器本地时区。
 - 同一时刻的不同偏移输入必须得到相同 epoch；相同钟点但不同偏移必须得到不同 epoch。验证以转换函数输入输出为准，不用切换进程 `TZ` 代替。
 - 会话与幂等时间字段继续只使用 epoch milliseconds；ISO 字符串由调用方在边界显式转换。

@@ -49,10 +49,13 @@ export function parseIsoToEpoch(iso: string): number | null {
   return Number.isSafeInteger(epochMs) ? epochMs : null;
 }
 
-/** Formats epoch milliseconds as a deterministic UTC ISO 8601 string. */
+/** Formats a whole-second epoch value as deterministic UTC ISO 8601. */
 export function toIsoString(epochMs: number): string {
   if (!Number.isSafeInteger(epochMs)) {
     throw new TypeError('epochMs must be a safe integer');
+  }
+  if (epochMs % 1000 !== 0) {
+    throw new RangeError('epochMs must be aligned to whole seconds');
   }
 
   const date = new Date(epochMs);
@@ -60,8 +63,8 @@ export function toIsoString(epochMs: number): string {
     throw new RangeError('epochMs is outside the supported Date range');
   }
 
-  const iso = date.toISOString();
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(iso)) {
+  const iso = date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(iso)) {
     throw new RangeError('epochMs must be within the four-digit ISO year range');
   }
   return iso;

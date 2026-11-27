@@ -25,19 +25,23 @@ describe('time', () => {
     expect(parseIsoToEpoch(null as unknown as string)).toBeNull();
   });
 
-  it('往返：epoch → ISO → epoch 保持毫秒值', () => {
-    for (const epochMs of [0, -1, 1795744800123, 1795773600999]) {
+  it('往返：整秒 epoch → ISO → epoch 保持值', () => {
+    for (const epochMs of [0, -1000, 1795744800000, 1795773600000]) {
       expect(parseIsoToEpoch(toIsoString(epochMs))).toBe(epochMs);
     }
   });
 
-  it('格式化：输出固定为 UTC 且包含毫秒', () => {
-    expect(toIsoString(1795744800000)).toBe('2026-11-27T02:00:00.000Z');
+  it('格式化：输出秒精度 UTC，不出现毫秒段', () => {
+    const iso = toIsoString(1795744800000);
+
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(iso).not.toMatch(/\.\d{3}/);
   });
 
-  it('非法 epoch：拒绝 NaN、小数与超出四位年份范围', () => {
+  it('非法 epoch：拒绝 NaN、小数、非整秒与超出四位年份范围', () => {
     expect(() => toIsoString(Number.NaN)).toThrow(TypeError);
     expect(() => toIsoString(1.5)).toThrow(TypeError);
+    expect(() => toIsoString(1795744800001)).toThrow(RangeError);
     expect(() => toIsoString(253402300800000)).toThrow(RangeError);
   });
 });

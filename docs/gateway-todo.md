@@ -2,6 +2,12 @@
 
 本文件只记录集成层待办与风险，不代表已经实现。核心纯函数约束仍以 `services/gateway/README.md` 为准。
 
+## GW-CORE-004 已完成记录
+
+- [x] ISO 8601 与 epoch milliseconds 的确定性转换纯函数已下沉到核心，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`；适配层仅剩调用与输入校验。
+- [x] Field 内容快照摘要已纳入缓存键，不再依赖“Field 变化必然触发 Scene revision”，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`。
+- [x] 模型与方法版本已采用 `model:`、`method:` 标签维度，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`。
+
 ## 会话与前端存储
 
 - [ ] A/C 确认匿名 UUID 的生成方式、localStorage 存储键、7 天过期时间的存储格式及请求头名称。
@@ -20,12 +26,13 @@
 
 ## 缓存输入绑定
 
-- [ ] 适配层保证时间窗、关键参数、作物/地块引用变化时生成新 Scene revision，避免跨输入快照命中缓存。
-- [ ] 将 `dataset_version`、模型版本、方法版本和来源版本以带标签字符串纳入 `dataVersions`，例如 `model=...`、`method=...`。
-- [ ] 确认 Field 内容变化如何触发 Scene 新 revision；契约中的 Field revision 绑定仍是开放问题，未解决前不得假设缓存始终安全。
+- [ ] 适配层必须向缓存键提供完整且通过契约校验的 Field 快照；核心只校验 `field_id` 并计算内容摘要，不重复实现 Field schema。
+- [ ] 适配层保证时间窗、关键参数、作物/地块引用变化时生成新 Scene revision，避免跨输入快照命中缓存。（Field 内容摘要入键已由 GW-CORE-004 完成，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`；Scene revision 绑定仍待办。）
+- [ ] 将 `dataset_version`、模型版本、方法版本和来源版本以带标签字符串纳入 `dataVersions`，例如 `model:...`、`method:...`。（核心标签维度已由 GW-CORE-004 完成；适配层仍需提供真实版本值。）
+- [ ] 确认 Field 内容变化如何触发 Scene 新 revision；契约中的 Field revision 绑定仍是开放问题，但缓存键已通过 Field 内容摘要避免该依赖。
 - [ ] 预置数据项逐项携带契约 `data_kind`；缓存的真实计算结果保留原始来源，只有真正合成的数据才标 `synthetic`。
 
 ## 时间互转
 
-- [ ] 在适配层实现 ISO 8601 与 epoch milliseconds 的双向转换，使用输入字符串自带时区，不依赖服务器本地时区。
-- [ ] 核心模块继续保持只接收/返回 epoch milliseconds，不引入 ISO 解析或时区输出。
+- [ ] 在适配层实现 ISO 8601 与 epoch milliseconds 的双向转换，使用输入字符串自带时区，不依赖服务器本地时区。（核心转换已由 GW-CORE-004 完成，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`；本项仅剩适配层调用。）
+- [x] ~~核心模块继续保持只接收/返回 epoch milliseconds，不引入 ISO 解析或时区输出。~~（已由 GW-CORE-004 覆盖，提交 `07c05c8042305205eecd8a5b5c0f5a2443bb1ab8`；当前核心提供确定性 ISO 转换。）

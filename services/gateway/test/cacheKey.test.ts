@@ -38,6 +38,33 @@ describe('cacheKey', () => {
     expect(key).toMatch(/:aoi-[0-9a-f]{16}:data-[0-9a-f]{8}$/);
   });
 
+  it('必需维度：同时提供 model: 与 method: 时正常生成键', () => {
+    expect(
+      createCacheKey({
+        ...baseInput,
+        dataVersions: ['model:qmodel_38max@v1', 'method:temp-decay@v0.1'],
+      }),
+    ).toMatch(/:data-[0-9a-f]{8}$/);
+  });
+
+  it('必需维度：只给 dataset: 缺少 model: 时拒绝', () => {
+    expect(() =>
+      createCacheKey({
+        ...baseInput,
+        dataVersions: ['dataset:weather-v1', 'method:temp-decay@v0.1'],
+      }),
+    ).toThrow(/model:/);
+  });
+
+  it('必需维度：只给 model: 缺少 method: 时拒绝', () => {
+    expect(() =>
+      createCacheKey({
+        ...baseInput,
+        dataVersions: ['model:qmodel_38max@v1', 'source:weather-v1'],
+      }),
+    ).toThrow(/method:/);
+  });
+
   it('数据版本：标签版本排序拼接后取 SHA-256 前 8 位', () => {
     // Expected value independently calculated with Python hashlib.
     expect(createDataVersion(['source:weather-v2', 'source:field-v1'])).toBe('0da5bc2d');

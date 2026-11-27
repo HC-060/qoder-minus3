@@ -51,6 +51,7 @@ export function createCacheKey(input: CacheKeyInput): string {
   if (!Array.isArray(input.dataVersions) || input.dataVersions.length === 0) {
     throw new TypeError('dataVersions must contain at least one tagged version');
   }
+  assertModelAndMethodVersions(input.dataVersions);
 
   const fieldSetVersion = createFieldSetVersion(input.fields);
   const dataVersion = createDataVersion([
@@ -65,6 +66,15 @@ export function createCacheKey(input: CacheKeyInput): string {
     `aoi-${aoiDigest}`,
     `data-${dataVersion}`,
   ].join(':');
+}
+
+function assertModelAndMethodVersions(versions: readonly string[]): void {
+  if (!versions.some((version) => version.startsWith('model:'))) {
+    throw new TypeError('Cache keys require a model: version');
+  }
+  if (!versions.some((version) => version.startsWith('method:'))) {
+    throw new TypeError('Cache keys require a method: version');
+  }
 }
 
 function createFieldSetVersion(fields: readonly JsonValue[]): string {
