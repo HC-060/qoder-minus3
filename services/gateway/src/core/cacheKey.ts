@@ -1,15 +1,37 @@
 import { canonicalStringify, type JsonValue } from './canonical';
+import { sha256Hex } from './sha256';
 
 export interface CacheKeyInput {
   sceneId: string;
   revision: number;
   aoi: JsonValue;
-  dataVersion: string;
+  dataVersions: readonly string[];
 }
 
 /**
- * Builds a deterministic cache key from scene, revision, canonical AOI and
- * caller-supplied data version. The AOI digest is non-cryptographic.
+ * Sorts source version strings, concatenates them without ambiguity and returns
+ * the first eight hexadecimal characters of their SHA-256 digest.
+ */
+export function createDataVersion(sourceVersions: readonly string[]): string {
+  if (!Array.isArray(sourceVersions) || sourceVersions.length === 0) {
+    throw new TypeError('dataVersions must contain at least one source version');
+  }
+  for (const version of sourceVersions) {
+    if (typeof version !== 'string' || version.length === 0) {
+      throw new TypeError('Each source version must be a non-empty string');
+    }
+  }
+
+  const sortedVersions = [...sourceVersions].sort();
+  const payload = sortedVersions
+    .map((version) => `${version.length}:${version}`)
+    .join('');
+  return sha256Hex(payload).slice(0, 8);
+}
+
+/**
+ * Builds a deterministic cache key from scene, revision, canonical AOI and the
+ * SHA-256-derived data version. The AOI digest is non-cryptographic.
  */
 export function createCacheKey(input: CacheKeyInput): string {
   if (input === null || typeof input !== 'object') {
@@ -21,17 +43,15 @@ export function createCacheKey(input: CacheKeyInput): string {
   if (!Number.isInteger(input.revision) || input.revision < 1) {
     throw new TypeError('revision must be an integer greater than or equal to 1');
   }
-  if (typeof input.dataVersion !== 'string' || input.dataVersion.length === 0) {
-    throw new TypeError('dataVersion must be a non-empty string');
-  }
 
+  const dataVersion = createDataVersion(input.dataVersions);
   const aoiDigest = hashAoi(canonicalStringify(input.aoi));
   return [
     'v1',
     encodeURIComponent(input.sceneId),
     String(input.revision),
     `aoi-${aoiDigest}`,
-    `data-${encodeURIComponent(input.dataVersion)}`,
+    `data-${dataVersion}`,
   ].join(':');
 }
 
