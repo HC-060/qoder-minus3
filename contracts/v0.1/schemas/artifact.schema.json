@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/v0.1/artifact.schema.json",
+  "title": "Artifact",
+  "description": "零下三度 Artifact v0.1。字段依据 docs/plan/07_接口与数据契约.md §1–2、§5。受控地址在 synthetic 样例中仅为 .invalid 占位。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["artifact_id", "purpose", "format", "controlled_read_url", "byte_count", "checksum", "source_run_id", "valid_until", "missing_reasons"],
+  "properties": {
+    "artifact_id": {"type": "string", "minLength": 1},
+    "purpose": {"type": "string", "description": "用途词表待确认。"},
+    "format": {"type": "string", "description": "传输格式随实现确定（07 L25）。"},
+    "controlled_read_url": {"type": "string", "format": "uri", "description": "受控读取地址，不是凭据；synthetic 样例使用 .invalid（07 L13、L27）。"},
+    "byte_count": {"type": ["integer", "null"], "minimum": 0, "description": "实际文件字节数；未生成文件时为 null。"},
+    "checksum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "value"],
+      "properties": {
+        "algorithm": {"type": "string", "description": "摘要算法词表待确认。"},
+        "value": {"type": ["string", "null"], "description": "校验摘要；未生成文件时为 null。"}
+      }
+    },
+    "source_run_id": {"type": "string", "minLength": 1},
+    "valid_until": {"$ref": "#/$defs/NullableTimestamp"},
+    "missing_reasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "byte_count": {"type": "string"},
+        "checksum_value": {"type": "string"},
+        "valid_until": {"type": "string"}
+      },
+      "description": "键与 null 字段一一对应；checksum_value 对应 checksum.value。"
+    },
+    "data_kind": {"type": "string", "description": "data_kind 仅夹具标记，生产来源由 source_run_id 串联。"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"byte_count": {"type": "null"}}, "required": ["byte_count"]},
+      "then": {"properties": {"missing_reasons": {"required": ["byte_count"]}}}
+    },
+    {
+      "if": {"properties": {"checksum": {"properties": {"value": {"type": "null"}}, "required": ["value"]}}, "required": ["checksum"]},
+      "then": {"properties": {"missing_reasons": {"required": ["checksum_value"]}}}
+    },
+    {
+      "if": {"properties": {"valid_until": {"type": "null"}}, "required": ["valid_until"]},
+      "then": {"properties": {"missing_reasons": {"required": ["valid_until"]}}}
+    }
+  ],
+  "$defs": {
+    "NullableTimestamp": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  }
+}

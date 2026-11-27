@@ -1,0 +1,14 @@
+{
+  "artifact_id": "synthetic-null-byte-count-no-reason",
+  "purpose": "preparation_schedule",
+  "format": "application/json",
+  "controlled_read_url": "https://example.invalid/artifacts/synthetic-null-byte-count-no-reason",
+  "byte_count": null,
+  "checksum": {"algorithm": "sha256", "value": null},
+  "source_run_id": "synthetic-run-001",
+  "valid_until": "2026-12-02T18:00:00+08:00",
+  "missing_reasons": {
+    "checksum_value": "synthetic：未生成实际文件，无法计算校验摘要。"
+  },
+  "data_kind": "synthetic"
+}

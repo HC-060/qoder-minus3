@@ -1,0 +1,27 @@
+{
+  "field_id": "synthetic-invalid-field",
+  "geometry": {"type": "Polygon", "coordinates": "not-an-array"},
+  "area_m2": null,
+  "area_method": null,
+  "area_crs": null,
+  "sources": [
+    {
+      "source_id": "synthetic-invalid-field-source",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "quality": {"quality_note": "synthetic：用于验证错误几何类型被拒绝。"},
+  "crop": "unknown",
+  "crop_source": "synthetic-invalid-field-source",
+  "stage": "unknown",
+  "stage_source": "synthetic-invalid-field-source",
+  "missing_reasons": {
+    "area_m2": "synthetic：无效样例未计算面积。",
+    "area_method": "synthetic：无效样例未运行面积算法。",
+    "area_crs": "synthetic：无效样例未记录 CRS。"
+  },
+  "data_kind": "synthetic"
+}

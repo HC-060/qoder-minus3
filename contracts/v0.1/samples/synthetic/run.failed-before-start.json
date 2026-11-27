@@ -1,0 +1,19 @@
+{
+  "run_id": "synthetic-run-failed-before-start",
+  "request_id": "synthetic-review-failed-before-start",
+  "scene_id": "fixture-three-fields",
+  "revision": 1,
+  "operation": "plan_preparation",
+  "status": "failed",
+  "started_at": null,
+  "ended_at": "2026-11-25T17:35:00+08:00",
+  "execution_environment": {
+    "runtime": "synthetic_fixture",
+    "version": "0.1.0"
+  },
+  "error": {"demo_placeholder": "synthetic failure before start"},
+  "missing_reasons": {
+    "started_at": "synthetic：入队后、开始前失败，不伪造开始时间。"
+  },
+  "data_kind": "synthetic"
+}

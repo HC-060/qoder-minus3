@@ -1,0 +1,37 @@
+{
+  "field_id": "field-crop-no-source",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[119.995, 29.995], [120.005, 29.995], [120.005, 30.005], [119.995, 30.005], [119.995, 29.995]]]
+  },
+  "geometry_source": "synthetic-field-geometry-001",
+  "area_m2": null,
+  "area_method": null,
+  "area_crs": null,
+  "sources": [
+    {
+      "source_id": "synthetic-field-geometry-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture_geometry",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    },
+    {
+      "source_id": "synthetic-field-stage-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_unknown_binding",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "quality": {"quality_note": "synthetic：验证非 unknown crop 缺少来源必须被拒。"},
+  "crop": "synthetic-crop",
+  "stage": "unknown",
+  "stage_source": "synthetic-field-stage-001",
+  "missing_reasons": {
+    "area_m2": "synthetic 夹具未运行经确认的面积算法，也未记录 CRS。",
+    "area_method": "synthetic 夹具未运行经确认的面积算法。",
+    "area_crs": "synthetic 夹具未记录面积计算 CRS。"
+  },
+  "data_kind": "synthetic"
+}

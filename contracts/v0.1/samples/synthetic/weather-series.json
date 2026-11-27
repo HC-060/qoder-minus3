@@ -1,0 +1,50 @@
+{
+  "series_id": "synthetic-grid-point-001",
+  "native_grid_id": "synthetic-grid-001",
+  "native_grid_location": {"type": "Point", "coordinates": [120.0, 30.0]},
+  "native_grid_resolution_m": 1000,
+  "provider": "synthetic-fixture-provider",
+  "dataset": "synthetic-temperature-grid",
+  "dataset_version": "0.1.0",
+  "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+  "license_ref": "https://example.invalid/licenses/synthetic-only",
+  "retrieved_at": "2026-11-25T17:05:00+08:00",
+  "issued_at": "2026-11-25T17:00:00+08:00",
+  "available_at": null,
+  "valid_times": [
+    "2026-11-25T18:00:00+08:00",
+    "2026-11-25T19:00:00+08:00"
+  ],
+  "native_grid_elevation_m": null,
+  "target_elevation_m": null,
+  "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+  "missing_fraction": 0,
+  "method_version": "synthetic-method-0.1",
+  "temperature_variable": "air_temperature",
+  "temperatures": [
+    {"valid_at": "2026-11-25T18:00:00+08:00", "temperature_c": -2.5},
+    {"valid_at": "2026-11-25T19:00:00+08:00", "temperature_c": -3}
+  ],
+  "processing_history": [
+    {
+      "processing_type": "synthetic_fixture_copy",
+      "version": "0.1.0",
+      "performed_at": "2026-11-25T17:05:00+08:00",
+      "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+    }
+  ],
+  "sources": [
+    {
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture_copy",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:05:00+08:00"
+    }
+  ],
+  "missing_reasons": {
+    "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+    "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+    "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+  },
+  "data_kind": "synthetic"
+}

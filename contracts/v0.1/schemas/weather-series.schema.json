@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/v0.1/weather-series.schema.json",
+  "title": "WeatherSeries",
+  "description": "零下三度 WeatherSeries v0.1。保留 07 §3 L32 明列的 16 项；任务卡称 17 项与原文数量不一致，已列待确认，不虚构第 17 项。另含 §1 的温度与处理记录。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "series_id",
+    "native_grid_id",
+    "native_grid_location",
+    "native_grid_resolution_m",
+    "provider",
+    "dataset",
+    "dataset_version",
+    "source_url",
+    "license_ref",
+    "retrieved_at",
+    "issued_at",
+    "available_at",
+    "valid_times",
+    "native_grid_elevation_m",
+    "target_elevation_m",
+    "elevation_processing",
+    "missing_fraction",
+    "method_version",
+    "temperature_variable",
+    "temperatures",
+    "processing_history",
+    "sources",
+    "missing_reasons"
+  ],
+  "properties": {
+    "series_id": {"type": "string", "minLength": 1, "description": "07 L10 的格点 ID/位置引用；字段名待 A/B 确认。"},
+    "native_grid_id": {"type": ["string", "null"], "description": "07 L32；未知则 null。"},
+    "native_grid_location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": {"type": "string", "const": "Point"},
+        "coordinates": {
+          "type": "array",
+          "prefixItems": [{"type": "number"}, {"type": "number"}],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "WGS84 [longitude, latitude]（07 L19）。"
+        }
+      }
+    },
+    "native_grid_resolution_m": {"type": ["number", "null"], "minimum": 0, "description": "米（07 L20、L32）。"},
+    "provider": {"type": ["string", "null"]},
+    "dataset": {"type": ["string", "null"]},
+    "dataset_version": {"type": ["string", "null"], "description": "模型/版本（07 L10、L32）。"},
+    "source_url": {"type": ["string", "null"], "description": "受控来源地址；synthetic 样例只用 .invalid 占位（07 L27、L32）。"},
+    "license_ref": {"type": ["string", "null"]},
+    "retrieved_at": {"$ref": "#/$defs/NullableTimestamp"},
+    "issued_at": {"$ref": "#/$defs/NullableTimestamp"},
+    "available_at": {"$ref": "#/$defs/NullableTimestamp"},
+    "valid_times": {"type": "array", "items": {"$ref": "#/$defs/Timestamp"}},
+    "native_grid_elevation_m": {"type": ["number", "null"], "description": "米；未知则 null（07 L20、L32）。"},
+    "target_elevation_m": {"type": ["number", "null"], "description": "米；未知则 null（07 L20、L32）。"},
+    "elevation_processing": {"type": ["string", "null"], "description": "服务端与本项目处理记录；不能重复降尺度（07 L35）。"},
+    "missing_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "比例 0–1；0 是有效值，不是缺失（07 L24、L32、L49）。"},
+    "method_version": {"type": ["string", "null"]},
+    "temperature_variable": {"type": "string", "description": "温度变量名；受控词表待确认（07 L49）。"},
+    "temperatures": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/TemperaturePoint"},
+      "description": "温度序列容器形状待 A/B 确认；气温单位为 °C（07 L10、L20）。"
+    },
+    "processing_history": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/ProcessingRecord"},
+      "description": "处理记录容器形状待 A/B 确认（07 L10、L22、L35）。"
+    },
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/Source"}},
+    "missing_reasons": {"$ref": "#/$defs/MissingReasons"},
+    "data_kind": {"type": "string", "description": "仅为夹具/获取标记，不得替代 sources；数据来源判定以 sources 为准。生产语义待确认。"}
+  },
+  "allOf": [
+    {"if": {"properties": {"native_grid_id": {"type": "null"}}, "required": ["native_grid_id"]}, "then": {"properties": {"missing_reasons": {"required": ["native_grid_id"]}}}},
+    {"if": {"properties": {"native_grid_resolution_m": {"type": "null"}}, "required": ["native_grid_resolution_m"]}, "then": {"properties": {"missing_reasons": {"required": ["native_grid_resolution_m"]}}}},
+    {"if": {"properties": {"provider": {"type": "null"}}, "required": ["provider"]}, "then": {"properties": {"missing_reasons": {"required": ["provider"]}}}},
+    {"if": {"properties": {"dataset": {"type": "null"}}, "required": ["dataset"]}, "then": {"properties": {"missing_reasons": {"required": ["dataset"]}}}},
+    {"if": {"properties": {"dataset_version": {"type": "null"}}, "required": ["dataset_version"]}, "then": {"properties": {"missing_reasons": {"required": ["dataset_version"]}}}},
+    {"if": {"properties": {"source_url": {"type": "null"}}, "required": ["source_url"]}, "then": {"properties": {"missing_reasons": {"required": ["source_url"]}}}},
+    {"if": {"properties": {"license_ref": {"type": "null"}}, "required": ["license_ref"]}, "then": {"properties": {"missing_reasons": {"required": ["license_ref"]}}}},
+    {"if": {"properties": {"retrieved_at": {"type": "null"}}, "required": ["retrieved_at"]}, "then": {"properties": {"missing_reasons": {"required": ["retrieved_at"]}}}},
+    {"if": {"properties": {"issued_at": {"type": "null"}}, "required": ["issued_at"]}, "then": {"properties": {"missing_reasons": {"required": ["issued_at"]}}}},
+    {"if": {"properties": {"available_at": {"type": "null"}}, "required": ["available_at"]}, "then": {"properties": {"missing_reasons": {"required": ["available_at"]}}}},
+    {"if": {"properties": {"native_grid_elevation_m": {"type": "null"}}, "required": ["native_grid_elevation_m"]}, "then": {"properties": {"missing_reasons": {"required": ["native_grid_elevation_m"]}}}},
+    {"if": {"properties": {"target_elevation_m": {"type": "null"}}, "required": ["target_elevation_m"]}, "then": {"properties": {"missing_reasons": {"required": ["target_elevation_m"]}}}},
+    {"if": {"properties": {"elevation_processing": {"type": "null"}}, "required": ["elevation_processing"]}, "then": {"properties": {"missing_reasons": {"required": ["elevation_processing"]}}}},
+    {"if": {"properties": {"missing_fraction": {"type": "null"}}, "required": ["missing_fraction"]}, "then": {"properties": {"missing_reasons": {"required": ["missing_fraction"]}}}},
+    {"if": {"properties": {"method_version": {"type": "null"}}, "required": ["method_version"]}, "then": {"properties": {"missing_reasons": {"required": ["method_version"]}}}}
+  ],
+  "$defs": {
+    "Timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "NullableTimestamp": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "带时区 ISO 8601；未知为 null 并在 missing_reasons 说明。"
+    },
+    "TemperaturePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["valid_at", "temperature_c"],
+      "properties": {
+        "valid_at": {"$ref": "#/$defs/Timestamp"},
+        "temperature_c": {"type": ["number", "null"], "description": "°C；缺失为 null，不得以 0 代替（07 L20、L24）。"},
+        "missing_reason": {"type": "string", "minLength": 1, "description": "温度数组元素的就地缺失原因；不得用集中式 missing_reasons 冒充元素寻址。"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"temperature_c": {"type": "null"}}, "required": ["temperature_c"]},
+          "then": {"required": ["missing_reason"]}
+        }
+      ]
+    },
+    "ProcessingRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["processing_type", "version", "performed_at", "description"],
+      "properties": {
+        "processing_type": {"type": "string"},
+        "version": {"type": "string"},
+        "performed_at": {"$ref": "#/$defs/Timestamp"},
+        "description": {"type": "string"}
+      }
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_kind", "processing_type", "version", "retrieved_at"],
+      "properties": {
+        "data_kind": {"type": "string", "enum": ["observation", "forecast", "reanalysis", "remote_sensing_inference", "user_input", "synthetic"]},
+        "processing_type": {"type": "string"},
+        "version": {"type": "string"},
+        "retrieved_at": {"$ref": "#/$defs/Timestamp"}
+      }
+    },
+    "MissingReasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "native_grid_id": {"type": "string"},
+        "native_grid_resolution_m": {"type": "string"},
+        "provider": {"type": "string"},
+        "dataset": {"type": "string"},
+        "dataset_version": {"type": "string"},
+        "source_url": {"type": "string"},
+        "license_ref": {"type": "string"},
+        "retrieved_at": {"type": "string"},
+        "issued_at": {"type": "string"},
+        "available_at": {"type": "string"},
+        "native_grid_elevation_m": {"type": "string"},
+        "target_elevation_m": {"type": "string"},
+        "elevation_processing": {"type": "string"},
+        "missing_fraction": {"type": "string"},
+        "method_version": {"type": "string"}
+      },
+      "description": "07 L34：原始服务不提供的项保留 null 与说明。"
+    }
+  }
+}

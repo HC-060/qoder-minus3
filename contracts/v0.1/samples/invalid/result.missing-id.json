@@ -1,0 +1,37 @@
+{
+  "run_id": "synthetic-invalid-run",
+  "input_summary": {"request_id": "synthetic-invalid-request", "scene_id": "synthetic-invalid-scene", "revision": 1, "operation": "plan_preparation"},
+  "spatial_layers": [],
+  "curves": [],
+  "schedule": {"artifact_ref": {"artifact_id": "synthetic-invalid-artifact"}},
+  "preparation_tasks": [],
+  "metrics": {
+    "team_count": 1,
+    "completed_task_count": 0,
+    "on_time_task_count": 0,
+    "temperature_variable": null,
+    "elevation_m": null,
+    "t_min_c": null,
+    "threshold_c": null,
+    "threshold_source": null,
+    "below_threshold_duration_s": null,
+    "intervals": [],
+    "missing_fraction": null,
+    "spatial_representativeness": null
+  },
+  "quality": {"quality_status": "partial", "quality_note": "synthetic：用于验证缺失 result_id 被拒绝。"},
+  "solver": {"solver_status": "infeasible", "solver_version": null, "objective_value": null, "limitations": [], "proof_reference": null},
+  "assumptions": [],
+  "sources": [],
+  "missing_reasons": {
+    "temperature_variable": "synthetic：无效样例未执行温度评估。",
+    "elevation_m": "synthetic：无效样例未执行高度统计。",
+    "t_min_c": "synthetic：无效样例未执行温度评估。",
+    "threshold_c": "synthetic：无效样例无有依据阈值。",
+    "threshold_source": "synthetic：无效样例无阈值依据。",
+    "below_threshold_duration_s": "synthetic：无效样例未计算积分。",
+    "missing_fraction": "synthetic：无效样例未执行温度评估。",
+    "spatial_representativeness": "synthetic：无效样例未执行空间温度评估。"
+  },
+  "data_kind": "synthetic"
+}

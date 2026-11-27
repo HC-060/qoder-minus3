@@ -1,0 +1,20 @@
+{
+  "run_id": "synthetic-run-queued",
+  "request_id": "synthetic-review-queued",
+  "scene_id": "fixture-three-fields",
+  "revision": 1,
+  "operation": "plan_preparation",
+  "status": "queued",
+  "started_at": null,
+  "ended_at": null,
+  "execution_environment": {
+    "runtime": "synthetic_fixture",
+    "version": "0.1.0"
+  },
+  "error": null,
+  "missing_reasons": {
+    "started_at": "synthetic：任务仍在队列中，尚未开始。",
+    "ended_at": "synthetic：任务仍在队列中，尚未结束。"
+  },
+  "data_kind": "synthetic"
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/v0.1/run.schema.json",
+  "title": "Run",
+  "description": "零下三度 Run v0.1。字段依据 docs/plan/07_接口与数据契约.md §1、§5–6。Run 时间为规划执行窗口，不是当日作业时间；空值语义由 status 条件化。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "request_id", "scene_id", "revision", "operation", "status", "started_at", "ended_at", "execution_environment"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string", "minLength": 1},
+    "scene_id": {"type": "string", "minLength": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "operation": {"type": "string", "description": "操作；07 L85 示例为 plan_preparation，完整操作词表待确认。"},
+    "status": {"type": "string", "enum": ["queued", "fetching", "computing", "validating", "completed", "failed", "cancelled"], "description": "07 L70 的状态；completed 不保证结果完整或预报准确（L71）。"},
+    "started_at": {"$ref": "#/$defs/NullableTimestamp", "description": "规划执行开始；queued、尚未开始的 cancelled 或 failed 可为 null；fetching/computing/validating/completed 必须为带时区字符串（07 L11、L21、L70）。"},
+    "ended_at": {"$ref": "#/$defs/NullableTimestamp", "description": "规划执行结束；completed/failed/cancelled 必须为带时区字符串，其余进行中状态可为 null。"},
+    "execution_environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime", "version"],
+      "properties": {
+        "runtime": {"type": "string"},
+        "version": {"type": "string"}
+      },
+      "description": "实际执行环境与版本；内部字段形状待 A/B 确认。"
+    },
+    "error": {
+      "type": ["object", "null"],
+      "description": "07 L62 提到错误但未定义结构；开放占位，待确认。不得含凭据、令牌、私人路径、原始私密日志（07 L26）。"
+    },
+    "missing_reasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "started_at": {"type": "string"},
+        "ended_at": {"type": "string"}
+      },
+      "description": "Run 空执行时间的可选原因；queued 等尚未开始/结束状态可使用。"
+    },
+    "data_kind": {"type": "string", "description": "data_kind 仅夹具标记，生产来源由 run_id / scene_id+revision 串联。"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "queued"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "started_at": {"type": "null"},
+          "ended_at": {"type": "null"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["fetching", "computing", "validating", "completed"]}}, "required": ["status"]},
+      "then": {"properties": {"started_at": {"$ref": "#/$defs/Timestamp"}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["completed", "failed", "cancelled"]}}, "required": ["status"]},
+      "then": {"properties": {"ended_at": {"$ref": "#/$defs/Timestamp"}}}
+    }
+  ],
+  "$defs": {
+    "Timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "NullableTimestamp": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  }
+}

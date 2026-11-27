@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/v0.1/result.schema.json",
+  "title": "Result",
+  "description": "零下三度 Result v0.1。字段依据 docs/plan/07_接口与数据契约.md §1–2、§4、§7。排程为 synthetic-review-001 固定案例，不是农事常数。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["result_id", "run_id", "input_summary", "spatial_layers", "curves", "schedule", "preparation_tasks", "metrics", "quality", "solver", "assumptions", "sources", "missing_reasons"],
+  "properties": {
+    "result_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "input_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "scene_id", "revision", "operation"],
+      "properties": {
+        "request_id": {"type": "string"},
+        "scene_id": {"type": "string"},
+        "revision": {"type": "integer", "minimum": 1},
+        "operation": {"type": "string"}
+      },
+      "description": "输入摘要；最小结构待 A/B 确认。"
+    },
+    "spatial_layers": {"type": "array", "items": {"$ref": "#/$defs/ArtifactRef"}, "description": "空间层引用；大图层不内嵌（07 L25）。"},
+    "curves": {"type": "array", "items": {"$ref": "#/$defs/ArtifactRef"}, "description": "曲线引用；具体曲线结构待确认。"},
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_ref"],
+      "properties": {"artifact_ref": {"$ref": "#/$defs/ArtifactRef"}},
+      "description": "排程引用；展示排程同时以 preparation_tasks 暴露最小字段。"
+    },
+    "preparation_tasks": {"type": "array", "items": {"$ref": "#/$defs/PreparationTask"}},
+    "metrics": {"$ref": "#/$defs/Metrics"},
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quality_status", "quality_note"],
+      "properties": {
+        "quality_status": {"type": "string", "description": "质量状态词表待确认；样例 partial 表示缺少温度与真实产物。"},
+        "quality_note": {"type": "string"}
+      }
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["solver_status", "solver_version", "objective_value", "limitations", "proof_reference"],
+      "properties": {
+        "solver_status": {"type": "string", "description": "07 L53 原文为“例如”，故不设 enum；已知值 feasible/optimal/infeasible/timeout，列举非穷尽。"},
+        "solver_version": {"type": ["string", "null"]},
+        "objective_value": {"type": ["number", "null"], "description": "本例按时完成数 2，来自 07 L118；目标语义由 priority_rule 表达。"},
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "proof_reference": {"type": ["string", "null"], "description": "只有求解器提供证明时才可标 optimal（07 L53）。"}
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}, "description": "数组容器为临时约定，结构待 A/B 确认。"},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/Source"}},
+    "missing_reasons": {"$ref": "#/$defs/MissingReasons"},
+    "data_kind": {"type": "string", "description": "仅为夹具/获取标记，不得替代 sources；数据来源判定以 sources 为准。生产语义待确认。"}
+  },
+  "allOf": [
+    {"if": {"properties": {"metrics": {"properties": {"temperature_variable": {"type": "null"}}, "required": ["temperature_variable"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["temperature_variable"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"elevation_m": {"type": "null"}}, "required": ["elevation_m"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["elevation_m"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"t_min_c": {"type": "null"}}, "required": ["t_min_c"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["t_min_c"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"threshold_c": {"type": "null"}}, "required": ["threshold_c"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["threshold_c"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"threshold_source": {"type": "null"}}, "required": ["threshold_source"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["threshold_source"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"below_threshold_duration_s": {"type": "null"}}, "required": ["below_threshold_duration_s"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["below_threshold_duration_s"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"missing_fraction": {"type": "null"}}, "required": ["missing_fraction"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["missing_fraction"]}}}},
+    {"if": {"properties": {"metrics": {"properties": {"spatial_representativeness": {"type": "null"}}, "required": ["spatial_representativeness"]}}, "required": ["metrics"]}, "then": {"properties": {"missing_reasons": {"required": ["spatial_representativeness"]}}}}
+  ],
+  "$defs": {
+    "Timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "NullableTimestamp": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "Interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_at", "end_at"],
+      "properties": {
+        "start_at": {"$ref": "#/$defs/Timestamp"},
+        "end_at": {"$ref": "#/$defs/Timestamp"}
+      },
+      "description": "最小时间区间；起止时间依据 07 L21/L49。区间语义、阈值绑定和积分口径待 B 确认。"
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_id"],
+      "properties": {"artifact_id": {"type": "string", "minLength": 1}}
+    },
+    "PreparationTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "field_id", "team_id", "planned_start", "planned_end", "deadline", "slack_s", "status", "reason"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "field_id": {"type": "string"},
+        "team_id": {"type": ["string", "null"]},
+        "planned_start": {"$ref": "#/$defs/NullableTimestamp"},
+        "planned_end": {"$ref": "#/$defs/NullableTimestamp"},
+        "deadline": {"$ref": "#/$defs/Timestamp"},
+        "slack_s": {"type": ["integer", "null"], "description": "秒；未排程为 null。"},
+        "status": {"type": "string", "enum": ["scheduled", "unscheduled", "completed_locked"]},
+        "reason": {"type": "string"}
+      },
+      "description": "07 L52 的准备任务字段。"
+    },
+    "Metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["team_count", "completed_task_count", "on_time_task_count", "temperature_variable", "elevation_m", "t_min_c", "threshold_c", "threshold_source", "below_threshold_duration_s", "intervals", "missing_fraction", "spatial_representativeness"],
+      "properties": {
+        "team_count": {"type": "integer", "minimum": 1, "description": "本例 1（07 L118）。"},
+        "completed_task_count": {"type": "integer", "minimum": 0, "description": "本例 2（07 L118）。"},
+        "on_time_task_count": {"type": "integer", "minimum": 0, "description": "本例 A/B 均在截止前完成，计数 2。"},
+        "temperature_variable": {"type": ["string", "null"]},
+        "elevation_m": {"type": ["number", "null"], "description": "米（07 L20、L49）。"},
+        "t_min_c": {"type": ["number", "null"], "description": "°C（07 L20、L49）；无对应温度评估时为 null。"},
+        "threshold_c": {"type": ["number", "null"], "description": "°C；本卡不发明阈值（07 L49）。"},
+        "threshold_source": {"type": ["string", "null"], "description": "阈值依据（07 L49）；无阈值时为 null。"},
+        "below_threshold_duration_s": {"type": ["number", "null"], "description": "秒；积分方法由 B 固定（07 L20、L50）。"},
+        "intervals": {"type": "array", "items": {"$ref": "#/$defs/Interval"}, "description": "允许非空；仅定义带时区起止时间，其余语义待 B 确认。"},
+        "missing_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "当前按 0–1 比例校验，但 07 未给比例口径，待确认。"},
+        "spatial_representativeness": {"type": ["string", "null"]}
+      },
+      "description": "07 L49 暴露字段 + §7 可核算排程统计；metrics 容器结构待 A/B 确认。"
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_kind", "processing_type", "version", "retrieved_at"],
+      "properties": {
+        "data_kind": {"type": "string", "enum": ["observation", "forecast", "reanalysis", "remote_sensing_inference", "user_input", "synthetic"]},
+        "processing_type": {"type": "string"},
+        "version": {"type": "string"},
+        "retrieved_at": {"$ref": "#/$defs/Timestamp"}
+      }
+    },
+    "MissingReasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[^.]+\\.(planned_start|planned_end|slack_s)$": {"type": "string"}
+      },
+      "properties": {
+        "temperature_variable": {"type": "string"},
+        "elevation_m": {"type": "string"},
+        "t_min_c": {"type": "string"},
+        "threshold_c": {"type": "string"},
+        "threshold_source": {"type": "string"},
+        "below_threshold_duration_s": {"type": "string"},
+        "missing_fraction": {"type": "string"},
+        "spatial_representativeness": {"type": "string"},
+        "solver_version": {"type": "string"},
+        "proof_reference": {"type": "string"}
+      },
+      "description": "具名键对应指标/求解字段；任务点键为 task_id.planned_start|planned_end|slack_s。未匹配键继续关闭；0 不代替缺失。"
+    }
+  }
+}

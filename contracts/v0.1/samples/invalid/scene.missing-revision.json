@@ -1,0 +1,47 @@
+{
+  "schema_version": "0.1",
+  "scene_id": "synthetic-invalid-scene",
+  "parent_revision": null,
+  "aoi": {"type": "Polygon", "coordinates": [[[119.99, 29.99], [120.01, 29.99], [120.01, 30.01], [119.99, 29.99]]]},
+  "time_window": {"start_at": "2026-11-25T00:00:00+08:00", "end_at": "2026-11-25T23:59:59+08:00"},
+  "field_refs": [],
+  "data_sources": [
+    {
+      "source_id": "synthetic-invalid-scene-source",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture_copy",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "constraints": {
+    "team_count": 1,
+    "departure_time": "2026-11-25T18:00:00+08:00",
+    "depot": {"depot_id": "O"},
+    "travel_time_source": "synthetic_matrix",
+    "duration_source": "synthetic_fixture",
+    "task_durations_s": {},
+    "task_deadlines": {},
+    "travel_time_matrix_s": {},
+    "blocked_edges": [],
+    "completed_tasks": [],
+    "material_capacity": null,
+    "priority_rule": "max_on_time_tasks",
+    "constraint_provenance": {
+      "team_count": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "departure_time": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "depot": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "travel_time_source": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "duration_source": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "task_durations_s": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "task_deadlines": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "travel_time_matrix_s": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "blocked_edges": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "completed_tasks": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "material_capacity": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true},
+      "priority_rule": {"source_id": "synthetic-invalid-scene-source", "is_demo_assumption": true}
+    }
+  },
+  "assumptions": ["synthetic：用于验证缺失 revision 被拒绝。"],
+  "data_kind": "synthetic"
+}

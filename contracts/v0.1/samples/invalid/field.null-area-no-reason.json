@@ -1,0 +1,29 @@
+{
+  "field_id": "synthetic-null-area-no-reason",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[119.995, 29.995], [120.005, 29.995], [120.005, 30.005], [119.995, 30.005], [119.995, 29.995]]]
+  },
+  "area_m2": null,
+  "area_method": null,
+  "area_crs": null,
+  "sources": [
+    {
+      "source_id": "synthetic-null-area-source",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "quality": {"quality_note": "synthetic：验证 area_m2 为 null 时缺少原因必须被拒。"},
+  "crop": "unknown",
+  "crop_source": "synthetic-null-area-source",
+  "stage": "unknown",
+  "stage_source": "synthetic-null-area-source",
+  "missing_reasons": {
+    "area_method": "synthetic：未运行面积算法。",
+    "area_crs": "synthetic：未记录 CRS。"
+  },
+  "data_kind": "synthetic"
+}

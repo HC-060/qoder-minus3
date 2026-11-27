@@ -22,6 +22,14 @@ C：contracts、services/gateway、cloud、tests/integration、docs/release、�
 docs/handoffs、docs/evidence 按个人独立文件记录。跨范围改动先通知维护人，公共契约由 C 协调冻结。
 每个模块同一时刻一个代码写入者；智能体审查员默认只读，由真人配置实际工具权限。
 
+## 契约遵守（v0.1 已采用）
+
+- 契约以 `contracts/v0.1` 为准；字段速查见 README §2 的 45 条，采用与变更流程见 `contracts/v0.1/ADOPTION.md`。状态为 r4.1；依据真人 2026-11-27 授权豁免 07 L2 的 A/B 评审门禁，不得写成“A/B 已评审通过”。
+- 单位存 °C / 秒 / 米 / m²，显示换算不改存储值；时间一律 ISO 8601 带时区；发布/抓取/有效时间不混同，Run 执行窗口与作业窗口不混同。
+- 缺失用 null + 原因，0 不代替缺失；来源按 `data_kind` 六值标记，synthetic 必须显式标，不得当真实数据引用。
+- 无求解器证明不标 `optimal`；`completed` 不等于预测准确或任务全完成；数据不足必须显式显示。
+- 改契约或消费契约的代码，前后都要跑 `python contracts/v0.1/checks/validate.py` 并贴真实输出；不得静默改契约，不够用走 ADOPTION 变更通道。
+
 ## 产品与科学约束
 
 - 全国可浏览不代表所有区域已有田块级验证；数据不足必须显式显示。
@@ -53,7 +61,7 @@ docs/handoffs、docs/evidence 按个人独立文件记录。跨范围改动先�
 此处由 C 在实际安装与运行成功后填写：
 - 前端启动：
 - 计算检查：
-- 接口检查：
+- 接口检查：`python -m pip install -r contracts/v0.1/checks/requirements.txt` 与 `python contracts/v0.1/checks/validate.py`
 - 构建：
 - 公网验收：
 

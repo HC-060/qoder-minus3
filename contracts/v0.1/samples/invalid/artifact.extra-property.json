@@ -1,0 +1,17 @@
+{
+  "artifact_id": "synthetic-invalid-artifact",
+  "purpose": "preparation_schedule",
+  "format": "application/json",
+  "controlled_read_url": "https://example.invalid/artifacts/synthetic-invalid-artifact",
+  "byte_count": null,
+  "checksum": {"algorithm": "sha256", "value": null},
+  "source_run_id": "synthetic-invalid-run",
+  "valid_until": null,
+  "missing_reasons": {
+    "byte_count": "synthetic：无效样例未生成文件。",
+    "checksum_value": "synthetic：无效样例未生成文件。",
+    "valid_until": "synthetic：无效样例未提供有效期。"
+  },
+  "unexpected_field": true,
+  "data_kind": "synthetic"
+}

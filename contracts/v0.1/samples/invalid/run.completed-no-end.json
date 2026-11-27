@@ -1,0 +1,16 @@
+{
+  "run_id": "synthetic-run-completed-no-end",
+  "request_id": "synthetic-review-completed-no-end",
+  "scene_id": "fixture-three-fields",
+  "revision": 1,
+  "operation": "plan_preparation",
+  "status": "completed",
+  "started_at": "2026-11-25T17:30:00+08:00",
+  "ended_at": null,
+  "execution_environment": {
+    "runtime": "synthetic_fixture",
+    "version": "0.1.0"
+  },
+  "error": null,
+  "data_kind": "synthetic"
+}

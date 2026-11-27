@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/v0.1/scene.schema.json",
+  "title": "Scene",
+  "description": "零下三度 Scene v0.1。字段依据 docs/plan/07_接口与数据契约.md §1–2、§4、§6；constraints 的容器形状仍待 A/B 确认。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scene_id",
+    "revision",
+    "parent_revision",
+    "aoi",
+    "time_window",
+    "field_refs",
+    "data_sources",
+    "constraints",
+    "assumptions"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "0.1"},
+    "scene_id": {"type": "string", "minLength": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "parent_revision": {"type": ["integer", "null"], "minimum": 1, "description": "首个 revision 为 null；后续版本指向父 revision，不覆盖基线（07 L15）。"},
+    "aoi": {"$ref": "#/$defs/Polygon"},
+    "time_window": {"$ref": "#/$defs/TimeWindow"},
+    "field_refs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/FieldRef"},
+      "description": "田块集引用；引用结构待 A/B 确认。"
+    },
+    "data_sources": {"type": "array", "items": {"$ref": "#/$defs/Source"}},
+    "constraints": {"$ref": "#/$defs/Constraints"},
+    "assumptions": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "假设条目；数组容器形状为 v0.1 临时约定，完整结构待 A/B 确认。"
+    },
+    "data_kind": {"type": "string", "description": "仅为夹具/获取标记，不得替代 sources；数据来源判定以 sources 为准。生产语义待确认。"}
+  },
+  "$defs": {
+    "Position": {
+      "type": "array",
+      "prefixItems": [{"type": "number"}, {"type": "number"}],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "WGS84 [longitude, latitude]（07 L19）。"
+    },
+    "LinearRing": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/Position"},
+      "minItems": 4,
+      "description": "GeoJSON 闭合环。首尾坐标相等需由静态检查验证，JSON Schema 本身不能表达。"
+    },
+    "Polygon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": {"type": "string", "const": "Polygon"},
+        "coordinates": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/LinearRing"}}
+      }
+    },
+    "TimeWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_at", "end_at"],
+      "properties": {
+        "start_at": {"$ref": "#/$defs/Timestamp"},
+        "end_at": {"$ref": "#/$defs/Timestamp"}
+      }
+    },
+    "Timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "ISO 8601，必须带时区（07 L21）。"
+    },
+    "FieldRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field_id"],
+      "properties": {"field_id": {"type": "string", "minLength": 1}}
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "data_kind", "processing_type", "version", "retrieved_at"],
+      "properties": {
+        "source_id": {"type": "string", "minLength": 1, "description": "来源条目标识，供 constraint_provenance 引用；词表待确认。"},
+        "data_kind": {"type": "string", "enum": ["observation", "forecast", "reanalysis", "remote_sensing_inference", "user_input", "synthetic"]},
+        "processing_type": {"type": "string", "description": "处理类型；受控词表待确认（07 L22）。"},
+        "version": {"type": "string"},
+        "retrieved_at": {"$ref": "#/$defs/Timestamp"}
+      }
+    },
+    "Constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "字段名依据 07 L45–47 与 L86–92；对象/映射的具体容器形状为临时约定，待 A/B 确认。不得把 §7 的合成分钟数当作农事常数。",
+      "required": [
+        "team_count",
+        "departure_time",
+        "depot",
+        "travel_time_source",
+        "duration_source",
+        "task_durations_s",
+        "task_deadlines",
+        "travel_time_matrix_s",
+        "blocked_edges",
+        "completed_tasks",
+        "material_capacity",
+        "priority_rule",
+        "constraint_provenance"
+      ],
+      "properties": {
+        "team_count": {"type": "integer", "minimum": 1},
+        "departure_time": {"$ref": "#/$defs/Timestamp"},
+        "depot": {"$ref": "#/$defs/Depot"},
+        "travel_time_source": {"type": "string"},
+        "duration_source": {"type": "string"},
+        "task_durations_s": {"$ref": "#/$defs/TaskDurations"},
+        "task_deadlines": {"$ref": "#/$defs/TaskDeadlines"},
+        "travel_time_matrix_s": {"$ref": "#/$defs/TravelMatrix"},
+        "blocked_edges": {"type": "array", "items": {"$ref": "#/$defs/Edge"}},
+        "completed_tasks": {"type": "array", "items": {"type": "string"}},
+        "material_capacity": {
+          "type": ["object", "null"],
+          "description": "07 L46 标注若实现；当前未实现，样例为 null。结构未定义，开放占位并登记待确认。"
+        },
+        "priority_rule": {"type": "string"},
+        "constraint_provenance": {"$ref": "#/$defs/ConstraintProvenance"}
+      }
+    },
+    "ConstraintProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["team_count", "departure_time", "depot", "travel_time_source", "task_durations_s", "task_deadlines", "blocked_edges", "completed_tasks", "material_capacity", "priority_rule"],
+      "patternProperties": {
+        "^(team_count|departure_time|depot|travel_time_source|duration_source|task_durations_s|task_deadlines|travel_time_matrix_s|blocked_edges|completed_tasks|material_capacity|priority_rule)$": {"$ref": "#/$defs/ConstraintProvenanceEntry"}
+      },
+      "description": "07 L47：每项记录来源与是否为演示假设；键对应 constraints 字段。具体 provenance 结构待确认。"
+    },
+    "ConstraintProvenanceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "is_demo_assumption"],
+      "properties": {
+        "source_id": {"type": "string", "minLength": 1, "description": "引用 data_sources[].source_id。"},
+        "is_demo_assumption": {"type": "boolean", "description": "是否为演示假设（07 L47）；synthetic 样例如实标 true。"}
+      }
+    },
+    "Depot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["depot_id"],
+      "properties": {"depot_id": {"type": "string", "minLength": 1}},
+      "description": "仅保留 07 §7 的出发点标识；坐标表达待确认。"
+    },
+    "TaskDurations": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {".+": {"type": "integer", "minimum": 0, "description": "秒；键为 field_id。"}},
+      "description": "field_id → 时长秒；容器形状待 A/B 确认。"
+    },
+    "TaskDeadlines": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {".+": {"$ref": "#/$defs/Timestamp"}},
+      "description": "field_id → 带时区截止时间；容器形状待 A/B 确认。"
+    },
+    "TravelMatrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {".+": {"$ref": "#/$defs/TravelMatrixRow"}},
+      "description": "节点 ID → 行；容器形状待 A/B 确认。"
+    },
+    "TravelMatrixRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {".+": {"type": "integer", "minimum": 0, "description": "秒；键为目标节点 ID。"}}
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": {"type": "string"},
+        "to": {"type": "string"}
+      },
+      "description": "blocked_edges 的边结构待确认。"
+    }
+  }
+}

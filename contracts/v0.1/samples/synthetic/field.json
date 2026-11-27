@@ -1,0 +1,47 @@
+{
+  "field_id": "field-a",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[119.995, 29.995], [120.005, 29.995], [120.005, 30.005], [119.995, 30.005], [119.995, 29.995]]]
+  },
+  "geometry_source": "synthetic-field-geometry-001",
+  "area_m2": null,
+  "area_method": null,
+  "area_crs": null,
+  "sources": [
+    {
+      "source_id": "synthetic-field-geometry-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture_geometry",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    },
+    {
+      "source_id": "synthetic-field-crop-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_unknown_binding",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    },
+    {
+      "source_id": "synthetic-field-stage-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_unknown_binding",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "quality": {
+    "quality_note": "synthetic：几何仅为契约夹具，不是经营边界、实测地块或遥感推断边界；未计算面积。"
+  },
+  "crop": "unknown",
+  "crop_source": "synthetic-field-crop-001",
+  "stage": "unknown",
+  "stage_source": "synthetic-field-stage-001",
+  "missing_reasons": {
+    "area_m2": "synthetic 夹具未运行经确认的面积算法，也未记录 CRS；按 07 L24 保留 null。",
+    "area_method": "synthetic 夹具未运行经确认的面积算法，按 07 L19 保留 null。",
+    "area_crs": "synthetic 夹具未记录面积计算 CRS，按 07 L19 保留 null。"
+  },
+  "data_kind": "synthetic"
+}

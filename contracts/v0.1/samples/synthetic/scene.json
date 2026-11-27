@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.1",
+  "scene_id": "fixture-three-fields",
+  "revision": 1,
+  "parent_revision": null,
+  "aoi": {
+    "type": "Polygon",
+    "coordinates": [[[119.99, 29.99], [120.01, 29.99], [120.01, 30.01], [119.99, 30.01], [119.99, 29.99]]]
+  },
+  "time_window": {
+    "start_at": "2026-11-25T00:00:00+08:00",
+    "end_at": "2026-11-25T23:59:59+08:00"
+  },
+  "field_refs": [
+    {"field_id": "field-a"},
+    {"field_id": "field-b"},
+    {"field_id": "field-c"}
+  ],
+  "data_sources": [
+    {
+      "source_id": "synthetic-scene-source-001",
+      "data_kind": "synthetic",
+      "processing_type": "synthetic_fixture_copy",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:00:00+08:00"
+    }
+  ],
+  "constraints": {
+    "team_count": 1,
+    "departure_time": "2026-11-25T18:00:00+08:00",
+    "depot": {"depot_id": "O"},
+    "travel_time_source": "synthetic_matrix",
+    "duration_source": "synthetic_fixture",
+    "task_durations_s": {"field-a": 1200, "field-b": 2400, "field-c": 1800},
+    "task_deadlines": {
+      "field-a": "2026-11-25T19:00:00+08:00",
+      "field-b": "2026-11-25T19:30:00+08:00",
+      "field-c": "2026-11-25T19:00:00+08:00"
+    },
+    "travel_time_matrix_s": {
+      "O": {"O": 0, "A": 600, "B": 600, "C": 1500},
+      "A": {"O": 600, "A": 0, "B": 600, "C": 1200},
+      "B": {"O": 600, "A": 600, "B": 0, "C": 1200},
+      "C": {"O": 1500, "A": 1200, "B": 1200, "C": 0}
+    },
+    "blocked_edges": [],
+    "completed_tasks": [],
+    "material_capacity": null,
+    "priority_rule": "max_on_time_tasks",
+    "constraint_provenance": {
+      "team_count": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "departure_time": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "depot": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "travel_time_source": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "duration_source": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "task_durations_s": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "task_deadlines": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "travel_time_matrix_s": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "blocked_edges": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "completed_tasks": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "material_capacity": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true},
+      "priority_rule": {"source_id": "synthetic-scene-source-001", "is_demo_assumption": true}
+    }
+  },
+  "assumptions": [
+    "synthetic：全部时间按 Asia/Shanghai 解释。",
+    "synthetic：当天无回仓要求，车辆与物资充足。",
+    "synthetic：任务不可拆分，每队每次只能服务一个田块。"
+  ],
+  "data_kind": "synthetic"
+}

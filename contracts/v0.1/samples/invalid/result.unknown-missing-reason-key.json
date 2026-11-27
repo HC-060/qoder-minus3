@@ -1,0 +1,96 @@
+{
+  "result_id": "synthetic-result-unknown-missing-reason",
+  "run_id": "synthetic-run-001",
+  "input_summary": {
+    "request_id": "synthetic-review-001",
+    "scene_id": "fixture-three-fields",
+    "revision": 1,
+    "operation": "plan_preparation"
+  },
+  "spatial_layers": [],
+  "curves": [],
+  "schedule": {"artifact_ref": {"artifact_id": "synthetic-schedule-001"}},
+  "preparation_tasks": [
+    {
+      "task_id": "task-a",
+      "field_id": "field-a",
+      "team_id": "team-1",
+      "planned_start": "2026-11-25T18:10:00+08:00",
+      "planned_end": "2026-11-25T18:30:00+08:00",
+      "deadline": "2026-11-25T19:00:00+08:00",
+      "slack_s": 1800,
+      "status": "scheduled",
+      "reason": "synthetic：O 18:00 出发，行驶 10 分钟，服务 20 分钟；18:30 完成。"
+    },
+    {
+      "task_id": "task-b",
+      "field_id": "field-b",
+      "team_id": "team-1",
+      "planned_start": "2026-11-25T18:40:00+08:00",
+      "planned_end": "2026-11-25T19:20:00+08:00",
+      "deadline": "2026-11-25T19:30:00+08:00",
+      "slack_s": 600,
+      "status": "scheduled",
+      "reason": "synthetic：A 18:30 完成后行驶 10 分钟，服务 40 分钟；19:20 完成。"
+    },
+    {
+      "task_id": "task-c",
+      "field_id": "field-c",
+      "team_id": null,
+      "planned_start": null,
+      "planned_end": null,
+      "deadline": "2026-11-25T19:00:00+08:00",
+      "slack_s": null,
+      "status": "unscheduled",
+      "reason": "synthetic：一队走 O→A→B 后最早 19:40 到 C，20:10 完成，超过 19:00 截止。"
+    }
+  ],
+  "metrics": {
+    "team_count": 1,
+    "completed_task_count": 2,
+    "on_time_task_count": 2,
+    "temperature_variable": null,
+    "elevation_m": null,
+    "t_min_c": null,
+    "threshold_c": null,
+    "threshold_source": null,
+    "below_threshold_duration_s": null,
+    "intervals": [],
+    "missing_fraction": null,
+    "spatial_representativeness": null
+  },
+  "quality": {"quality_status": "partial", "quality_note": "synthetic：验证未匹配 missing_reasons 键必须被拒。"},
+  "solver": {
+    "solver_status": "feasible",
+    "solver_version": null,
+    "objective_value": 2,
+    "limitations": ["synthetic：未运行求解器，无最优性证明。"],
+    "proof_reference": null
+  },
+  "assumptions": ["synthetic：仅验证契约。"],
+  "sources": [
+    {
+      "data_kind": "synthetic",
+      "processing_type": "manual_fixture_transcription",
+      "version": "0.1.0",
+      "retrieved_at": "2026-11-25T17:40:00+08:00"
+    }
+  ],
+  "missing_reasons": {
+    "temperature_variable": "本结果仅含排程，未执行温度评估。",
+    "elevation_m": "本结果仅含排程，未执行高度统计。",
+    "t_min_c": "本结果仅含排程，未执行温度评估。",
+    "threshold_c": "未提供有依据的阈值。",
+    "threshold_source": "阈值为 null，因此无阈值依据。",
+    "below_threshold_duration_s": "阈值与温度评估缺失，不计算积分。",
+    "missing_fraction": "未执行温度评估，不编造完整率。",
+    "spatial_representativeness": "未执行空间温度评估。",
+    "solver_version": "synthetic 结论由固定案例人工核算，未运行求解器。",
+    "proof_reference": "未获得求解器最优性证明。",
+    "task-c.planned_start": "C 为 unscheduled，未分配开始时间。",
+    "task-c.planned_end": "C 为 unscheduled，未分配结束时间。",
+    "task-c.slack_s": "C 为 unscheduled，无法计算余量。",
+    "task-c.unknown": "synthetic：此键不匹配点键规则，必须被拒。"
+  },
+  "data_kind": "synthetic"
+}
