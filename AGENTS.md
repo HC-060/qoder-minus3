@@ -62,6 +62,7 @@ docs/handoffs、docs/evidence 按个人独立文件记录。跨范围改动先�
 - 前端启动：
 - 计算检查：
 - 接口检查：`python -m pip install -r contracts/v0.1/checks/requirements.txt` 与 `python contracts/v0.1/checks/validate.py`
+- 云端探测：python services/gateway/probe/cloud_probe.py
 - 构建：
 - 公网验收：
 
