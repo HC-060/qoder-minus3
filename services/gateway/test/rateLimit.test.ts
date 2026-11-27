@@ -178,6 +178,25 @@ describe('rateLimit', () => {
     ).toBe('invalid_session');
   });
 
+  it('时间口径：固定 epoch 会话边界不依赖进程时区且不解析 ISO', () => {
+    // Run under TZ=UTC and TZ=Asia/Shanghai; the core receives only epoch numbers.
+    const epoch = 1_800_000_000_000;
+    const session: SessionValidationInput = {
+      sessionId: 'synthetic-anonymous-session-epoch',
+      issuedAt: epoch - 1_000,
+      expiresAt: epoch - 1_000 + SESSION_TTL_MS,
+      now: epoch,
+    };
+
+    expect(validateSession(session)).toMatchObject({ valid: true, reason: 'valid' });
+    expect(
+      validateSession({
+        ...session,
+        now: '2027-01-15T08:00:00+08:00' as unknown as number,
+      }),
+    ).toMatchObject({ valid: false, reason: 'invalid_time' });
+  });
+
   it('非法边界：负数或非整数计数被拒绝', () => {
     expect(() =>
       checkRateLimit({
