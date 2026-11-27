@@ -1,24 +1,29 @@
 import { canonicalStringify, type JsonValue } from './canonical';
 import { sha256Hex } from './sha256';
 
+const VERSION_LABEL_PATTERN = /^[a-z][a-z0-9_]*:[\s\S]+$/;
+
 export interface CacheKeyInput {
   sceneId: string;
   revision: number;
   aoi: JsonValue;
+  /** Tagged dimensions such as source:, dataset:, model: and method:. */
   dataVersions: readonly string[];
+  /** Field snapshots referenced by the scene; content changes invalidate the key. */
+  fields: readonly JsonValue[];
 }
 
 /**
- * Sorts source version strings, concatenates them without ambiguity and returns
- * the first eight hexadecimal characters of their SHA-256 digest.
+ * Sorts tagged version dimensions, concatenates them without ambiguity and
+ * returns the first eight hexadecimal characters of their SHA-256 digest.
  */
 export function createDataVersion(sourceVersions: readonly string[]): string {
   if (!Array.isArray(sourceVersions) || sourceVersions.length === 0) {
-    throw new TypeError('dataVersions must contain at least one source version');
+    throw new TypeError('dataVersions must contain at least one tagged version');
   }
   for (const version of sourceVersions) {
-    if (typeof version !== 'string' || version.length === 0) {
-      throw new TypeError('Each source version must be a non-empty string');
+    if (typeof version !== 'string' || !VERSION_LABEL_PATTERN.test(version)) {
+      throw new TypeError('Each version must use the label:value format');
     }
   }
 
@@ -30,8 +35,8 @@ export function createDataVersion(sourceVersions: readonly string[]): string {
 }
 
 /**
- * Builds a deterministic cache key from scene, revision, canonical AOI and the
- * SHA-256-derived data version. The AOI digest is non-cryptographic.
+ * Builds a deterministic cache key from scene, revision, canonical AOI, tagged
+ * data/model/method versions and the referenced Field content snapshot.
  */
 export function createCacheKey(input: CacheKeyInput): string {
   if (input === null || typeof input !== 'object') {
@@ -43,8 +48,15 @@ export function createCacheKey(input: CacheKeyInput): string {
   if (!Number.isInteger(input.revision) || input.revision < 1) {
     throw new TypeError('revision must be an integer greater than or equal to 1');
   }
+  if (!Array.isArray(input.dataVersions) || input.dataVersions.length === 0) {
+    throw new TypeError('dataVersions must contain at least one tagged version');
+  }
 
-  const dataVersion = createDataVersion(input.dataVersions);
+  const fieldSetVersion = createFieldSetVersion(input.fields);
+  const dataVersion = createDataVersion([
+    ...input.dataVersions,
+    `fields:${fieldSetVersion}`,
+  ]);
   const aoiDigest = hashAoi(canonicalStringify(input.aoi));
   return [
     'v1',
@@ -53,6 +65,45 @@ export function createCacheKey(input: CacheKeyInput): string {
     `aoi-${aoiDigest}`,
     `data-${dataVersion}`,
   ].join(':');
+}
+
+function createFieldSetVersion(fields: readonly JsonValue[]): string {
+  if (!Array.isArray(fields)) {
+    throw new TypeError('fields must be an array of Field snapshots');
+  }
+
+  const seenIds = new Set<string>();
+  const entries = fields.map((field) => {
+    if (field === null || typeof field !== 'object' || Array.isArray(field)) {
+      throw new TypeError('Each Field snapshot must be an object');
+    }
+    const fieldId = (field as Record<string, JsonValue>).field_id;
+    if (typeof fieldId !== 'string' || fieldId.length === 0) {
+      throw new TypeError('Each Field snapshot must have a non-empty field_id');
+    }
+    if (seenIds.has(fieldId)) {
+      throw new TypeError(`Duplicate Field snapshot: ${fieldId}`);
+    }
+    seenIds.add(fieldId);
+
+    return { fieldId, canonical: canonicalStringify(field) };
+  });
+
+  entries.sort((left, right) => {
+    if (left.fieldId < right.fieldId) return -1;
+    if (left.fieldId > right.fieldId) return 1;
+    if (left.canonical < right.canonical) return -1;
+    if (left.canonical > right.canonical) return 1;
+    return 0;
+  });
+
+  const payload = entries
+    .map(
+      ({ fieldId, canonical }) =>
+        `${fieldId.length}:${fieldId}${canonical.length}:${canonical}`,
+    )
+    .join('');
+  return sha256Hex(payload);
 }
 
 function hashAoi(canonicalAoi: string): string {
