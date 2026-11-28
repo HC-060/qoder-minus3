@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Qoder Sites Server Function 最小连通性测试" />
+    <title>Server Function 冒烟测试</title>
+    <style>
+      :root {
+        --site-bg: #f4f7fb;
+        --site-fg: #172033;
+        --site-accent: #2563eb;
+        --site-on-accent: #ffffff;
+        --site-surface: #ffffff;
+        --site-muted: #64748b;
+        --site-border: #dbe3ef;
+        --site-font: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+        --site-radius: 16px;
+        --site-space: 1;
+        --site-type: 1;
+        color-scheme: light;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: calc(24px * var(--site-space));
+        background: var(--site-bg);
+        color: var(--site-fg);
+        font-family: var(--site-font);
+      }
+
+      main {
+        width: min(720px, 100%);
+        padding: calc(32px * var(--site-space));
+        background: var(--site-surface);
+        border: 1px solid var(--site-border);
+        border-radius: var(--site-radius);
+        box-shadow: 0 18px 50px rgb(23 32 51 / 8%);
+      }
+
+      h1 {
+        margin: 0 0 calc(12px * var(--site-space));
+        font-size: calc(32px * var(--site-type));
+        line-height: 1.2;
+      }
+
+      p {
+        margin: 0 0 calc(24px * var(--site-space));
+        color: var(--site-muted);
+        line-height: 1.6;
+      }
+
+      .controls {
+        display: flex;
+        gap: calc(12px * var(--site-space));
+        align-items: center;
+        margin-bottom: calc(16px * var(--site-space));
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: calc(12px * var(--site-space));
+        border: 1px solid var(--site-border);
+        border-radius: var(--site-radius);
+        background: var(--site-bg);
+        color: var(--site-fg);
+        font: inherit;
+      }
+
+      button {
+        padding: calc(12px * var(--site-space)) calc(20px * var(--site-space));
+        border: 0;
+        border-radius: var(--site-radius);
+        background: var(--site-accent);
+        color: var(--site-on-accent);
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      button:disabled { opacity: 0.65; cursor: wait; }
+      input:focus-visible, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--site-accent) 35%, transparent); outline-offset: 2px; }
+
+      #status { min-height: 1.6em; margin: 0 0 calc(12px * var(--site-space)); color: var(--site-muted); }
+
+      pre {
+        min-height: 120px;
+        margin: 0;
+        padding: calc(16px * var(--site-space));
+        overflow: auto;
+        border: 1px solid var(--site-border);
+        border-radius: var(--site-radius);
+        background: #0f172a;
+        color: #e2e8f0;
+        font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+
+      @media (max-width: 560px) {
+        .controls { align-items: stretch; flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Server Function 冒烟测试</h1>
+      <p>点击按钮，以同名查询参数调用 <code>/functions/v1/app</code>，并展示函数返回的 JSON。</p>
+      <form id="probe-form">
+        <div class="controls">
+          <label for="name" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">name 参数</label>
+          <input id="name" name="name" value="Qoder" maxlength="80" autocomplete="off" />
+          <button id="run" type="submit">调用函数</button>
+        </div>
+      </form>
+      <div id="status" role="status" aria-live="polite">等待调用</div>
+      <pre id="result" aria-label="函数返回 JSON">{}</pre>
+    </main>
+
+    <script>
+      const form = document.querySelector("#probe-form");
+      const nameInput = document.querySelector("#name");
+      const runButton = document.querySelector("#run");
+      const status = document.querySelector("#status");
+      const result = document.querySelector("#result");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        runButton.disabled = true;
+        status.textContent = "调用中…";
+        result.textContent = "{}";
+
+        const startedAt = performance.now();
+        try {
+          const response = await fetch(`/functions/v1/app?name=${encodeURIComponent(nameInput.value)}`, {
+            headers: { Accept: "application/json" },
+          });
+          const data = await response.json();
+          result.textContent = JSON.stringify(data, null, 2);
+          const elapsedMs = Math.round(performance.now() - startedAt);
+          status.textContent = response.ok
+            ? `HTTP ${response.status} · ${elapsedMs} ms`
+            : `HTTP ${response.status} · ${elapsedMs} ms`;
+        } catch (error) {
+          const elapsedMs = Math.round(performance.now() - startedAt);
+          result.textContent = JSON.stringify({ ok: false, error: String(error) }, null, 2);
+          status.textContent = `请求失败 · ${elapsedMs} ms`;
+        } finally {
+          runButton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -40,3 +40,12 @@
 ## 复现入口
 
 探测脚本：`services/gateway/probe/cloud_probe.py`。仅依赖 Python 标准库；运行时需通过 `QODER_ACCESS_TOKEN` 环境变量提供凭据。
+
+## Server Function 冒烟验证
+
+- 站点：https://server-function-smoke-rnbqqpcb1da.qoder.zone
+- 函数文件：`sites/server-function-smoke/functions/index.ts`
+- 路由格式：`/functions/v1/app?name=...`
+- 实测：首次 297ms，后续 105–178ms，无明显冷启动
+- `deno check` 通过（Deno 2.9.8 LTS / TS 6.0.3）
+- 结论：可用于网关适配层，但单次调用需控制在数百毫秒内，长任务必须异步化
