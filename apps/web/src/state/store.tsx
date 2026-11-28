@@ -71,6 +71,17 @@ export interface DemoState {
   savedScenes: SavedScene[];
   guideOpen: boolean;
   runSource: RunSource;
+  gatewayAck: GatewayAck | null;
+}
+
+export interface GatewayAck {
+  runId: string;
+  status: string;
+  text: string;
+  parsed: Record<string, unknown> | null;
+  parseError: boolean;
+  missingReasons: Record<string, string>;
+  executionEnvironment?: { runtime: string; version: string };
 }
 
 export type DemoAction =
@@ -100,7 +111,10 @@ export type DemoAction =
   | { type: 'save_scene'; name: string }
   | { type: 'delete_saved'; id: string }
   | { type: 'open_saved'; id: string }
-  | { type: 'set_guide'; open: boolean };
+  | { type: 'set_guide'; open: boolean }
+  | { type: 'gateway_ack'; ack: GatewayAck }
+  | { type: 'run_ack_completed'; run: Run }
+  | { type: 'clear_ack' };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -246,6 +260,15 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
     }
     case 'set_guide':
       return { ...state, guideOpen: action.open };
+    case 'gateway_ack':
+      return { ...state, gatewayAck: action.ack };
+    case 'run_ack_completed':
+      if (!state.activeRequest || action.run.request_id !== state.activeRequest.requestId) {
+        return state;
+      }
+      return { ...state, activeRun: action.run, activeRequest: null, staleNotice: null };
+    case 'clear_ack':
+      return { ...state, gatewayAck: null };
   }
 }
 
@@ -289,6 +312,7 @@ function baseInitial(): DemoState {
   savedScenes: [],
   guideOpen: true,
   runSource: RUN_SOURCE,
+  gatewayAck: null,
   };
 }
 
@@ -336,6 +360,23 @@ function loadInitial(): DemoState {
 
 const initialState: DemoState = loadInitial();
 
+function makeCompletedRun(scene: Scene, requestId: string, runId: string, env?: { runtime: string; version: string }): Run {
+  return {
+    run_id: runId,
+    request_id: requestId,
+    scene_id: scene.scene_id,
+    revision: scene.revision,
+    operation: 'plan_preparation',
+    status: 'completed',
+    started_at: null,
+    ended_at: new Date().toISOString(),
+    execution_environment: env ?? { runtime: 'qoder-cloud-agents', version: 'api-v1' },
+    error: null,
+    missing_reasons: { started_at: 'Cloud Agents 不提供事件时间戳。', ended_at: '回执到达时由前端记录；云端未提供。' },
+    data_kind: 'synthetic',
+  };
+}
+
 interface StoreValue {
   state: DemoState;
   dispatch: React.Dispatch<DemoAction>;
@@ -363,7 +404,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
       const onFailed = (run: Run) => dispatch({ type: 'run_failed', run, requestId });
       if (state.runSource === 'remote') {
-        void startRemoteRun({ scene, baseResultId: baseResult.result_id, requestId, signal: controller.signal, onProgress, onCompleted, onFailed });
+        void startRemoteRun({
+          scene,
+          baseResultId: baseResult.result_id,
+          requestId,
+          signal: controller.signal,
+          onProgress,
+          onAck: (ack) => {
+            dispatch({ type: 'gateway_ack', ack });
+            // 回执不是排程结果：不追加历史、不替换地图；仅把在途 run 收束。
+            dispatch({ type: 'run_ack_completed', run: makeCompletedRun(scene, requestId, ack.runId, ack.executionEnvironment) });
+          },
+          onFailed,
+        });
       } else {
         startDemoRun({ scene, baseResult, priorityFieldIds, requestId, runId, fail: state.failNext, onProgress, onCompleted, onFailed });
       }
