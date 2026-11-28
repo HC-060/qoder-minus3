@@ -1,0 +1,97 @@
+// 任务表：紧凑五列（田块/作业窗口/截止/余量/状态），task_id 与队伍作副行，避免窄 dock 裁切。
+// 对照变化以整行副行呈现，不增加列宽。ID/时间/余量与地图、研究视图同源。
+import { useStore } from '../state/store';
+import { hhmmIn8, ms } from '../demo/demoData';
+import { STATE_LABEL, taskStateAt } from '../map/mapUtils';
+import type { PreparationTask } from '../contracts/types';
+
+function fmt(iso: string | null): string {
+  return iso ? hhmmIn8(ms(iso)) : '缺失';
+}
+
+function windowLabel(t: PreparationTask): string {
+  if (!t.planned_start || !t.planned_end) return '未排程';
+  return `${fmt(t.planned_start)}–${fmt(t.planned_end)}`;
+}
+
+function slackLabel(t: PreparationTask): string {
+  if (t.slack_s === null) return '缺失';
+  return `${t.slack_s / 60} 分`;
+}
+
+export function TaskPanel() {
+  const { state, dispatch, current, compareBase } = useStore();
+  const tasks = current.result.preparation_tasks;
+
+  return (
+    <section className="task-panel" aria-label="准备任务表">
+      <div className="metrics-row">
+        <span>队伍 {current.result.metrics.team_count}</span>
+        <span>完成 {current.result.metrics.completed_task_count} 块</span>
+        <span className="ontime">按时 {current.result.metrics.on_time_task_count} 块</span>
+        {compareBase && (
+          <span className="delta">对照 r{compareBase.scene.revision}：{compareBase.result.metrics.on_time_task_count}→{current.result.metrics.on_time_task_count}</span>
+        )}
+      </div>
+      <table>
+        <caption className="sr-only">准备任务表，时间为北京时间（+08:00），余量存储单位为秒</caption>
+        <thead>
+          <tr>
+            <th scope="col">田块</th>
+            <th scope="col">作业窗口</th>
+            <th scope="col">截止</th>
+            <th scope="col">余量</th>
+            <th scope="col">状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((t) => {
+            const st = taskStateAt(t, state.timeMs);
+            const selected = state.selectedFieldIds.includes(t.field_id);
+            const baseTask = compareBase?.result.preparation_tasks.find((b) => b.field_id === t.field_id);
+            let delta = '';
+            if (compareBase && baseTask) {
+              const parts: string[] = [];
+              if (fmt(baseTask.planned_end) !== fmt(t.planned_end)) parts.push(`完成 ${fmt(baseTask.planned_end)}→${fmt(t.planned_end)}`);
+              if (baseTask.status !== t.status) parts.push(`${baseTask.status}→${t.status}`);
+              if (baseTask.slack_s !== t.slack_s) parts.push(`余量 ${baseTask.slack_s ?? '缺失'}→${t.slack_s ?? '缺失'} s`);
+              delta = parts.length > 0 ? parts.join(' · ') : '无变化';
+            }
+            return (
+              <FragmentRow key={t.task_id} selected={selected} delta={delta}>
+                <td>
+                  <button
+                    type="button"
+                    className="field-link"
+                    aria-pressed={selected}
+                    onClick={(e) => dispatch({ type: 'toggle_field', fieldId: t.field_id, additive: e.shiftKey })}
+                  >
+                    {t.field_id.replace('field-', '').toUpperCase()}
+                  </button>
+                  <div className="sub mono">{t.task_id} · {t.team_id ?? '—'}</div>
+                </td>
+                <td className="mono">{windowLabel(t)}</td>
+                <td className="mono">{fmt(t.deadline)}</td>
+                <td title={t.slack_s === null ? '缺失' : `${t.slack_s} s`}>{slackLabel(t)}</td>
+                <td><span className={`state-tag state-${st}`}>{STATE_LABEL[st]}</span></td>
+              </FragmentRow>
+            );
+          })}
+        </tbody>
+      </table>
+      {tasks.filter((t) => t.status === 'unscheduled').map((t) => (
+        <p key={t.task_id} className="task-reason">{t.task_id}：{t.reason}</p>
+      ))}
+      <p className="demo-note">北京时间（+08:00）；余量存储为秒；“按时完成”不等于免受冻害；无有依据阈值，不做风险分级。</p>
+    </section>
+  );
+}
+
+function FragmentRow({ selected, delta, children }: { selected: boolean; delta: string; children: React.ReactNode }) {
+  return (
+    <>
+      <tr className={selected ? 'selected' : ''}>{children}</tr>
+      {delta && <tr className="delta-row"><td colSpan={5}>{delta}</td></tr>}
+    </>
+  );
+}
