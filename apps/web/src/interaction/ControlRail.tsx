@@ -1,0 +1,118 @@
+// 永久可见控制轨：所有调整即时生效（播放速度/出发/队伍/底图veil/显示开关/对照/撤销重做/导出/视角）。
+// 窄屏横向滚动，自定义滚动条；不藏进设置模态。
+import { useStore } from '../state/store';
+import { hhmmIn8, ms, isoIn8 } from '../demo/demoData';
+import { exportWeatherCSV, exportFieldsGeoJSON, exportNotes } from '../research/exports';
+import {
+  IconClock, IconUsers, IconVeil, IconTag, IconRoute, IconGrid, IconCompare,
+  IconUndo, IconRedo, IconDownload, IconTarget, IconMinus, IconPlus, IconLock, IconRoad,
+} from '../components/Icons';
+
+export function ControlRail() {
+  const { state, dispatch, current, submit } = useStore();
+  const busy = state.activeRequest !== null;
+  const departMs = ms(current.scene.constraints.departure_time);
+  const sceneDate = current.scene.constraints.departure_time.slice(0, 10);
+
+  const shiftDeparture = (deltaMin: number) => {
+    if (busy) return;
+    const next = isoIn8(departMs + deltaMin * 60000);
+    submit({ departure_time: next }, `出发时间 ${hhmmIn8(ms(next))}`, 'user_edit', []);
+  };
+  const setTeam = (n: number) => {
+    if (busy || n === current.scene.constraints.team_count) return;
+    submit({ team_count: n }, `队伍数 ${n}`, 'user_edit', []);
+  };
+
+  return (
+    <div className="rail" role="toolbar" aria-label="沙盘控制轨">
+      <div className="rail-group">
+        <span className="rail-label"><IconClock />速度</span>
+        <select
+          className="rail-select"
+          value={state.speed}
+          aria-label="播放速度"
+          onChange={(e) => dispatch({ type: 'set_speed', speed: Number(e.target.value) as 1 | 2 | 4 })}
+        >
+          <option value={1}>1×</option>
+          <option value={2}>2×</option>
+          <option value={4}>4×</option>
+        </select>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label"><IconClock />出发</span>
+        <button type="button" className="rail-step" aria-label="出发提前10分钟" disabled={busy} onClick={() => shiftDeparture(-10)}><IconMinus /></button>
+        <input
+          type="time"
+          className="rail-time"
+          value={hhmmIn8(departMs)}
+          aria-label="出发时间（北京时间）"
+          onChange={(e) => {
+            if (!e.target.value || busy) return;
+            submit({ departure_time: `${sceneDate}T${e.target.value}:00+08:00` }, `出发时间 ${e.target.value}`, 'user_edit', []);
+          }}
+        />
+        <button type="button" className="rail-step" aria-label="出发推迟10分钟" disabled={busy} onClick={() => shiftDeparture(10)}><IconPlus /></button>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label"><IconUsers />队伍</span>
+        <button type="button" className="rail-step" aria-label="队伍减一" disabled={busy || current.scene.constraints.team_count <= 1} onClick={() => setTeam(current.scene.constraints.team_count - 1)}><IconMinus /></button>
+        <span className="rail-value">{current.scene.constraints.team_count}</span>
+        <button type="button" className="rail-step" aria-label="队伍加一" disabled={busy || current.scene.constraints.team_count >= 2} onClick={() => setTeam(current.scene.constraints.team_count + 1)}><IconPlus /></button>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label"><IconVeil />底图</span>
+        <input
+          type="range"
+          className="rail-range"
+          min={0}
+          max={0.4}
+          step={0.04}
+          value={state.veil}
+          aria-label="底图遮罩强度"
+          onChange={(e) => dispatch({ type: 'set_veil', veil: Number(e.target.value) })}
+        />
+      </div>
+      <div className="rail-group">
+        <span className="rail-label">显示</span>
+        <button type="button" className="rail-toggle" aria-pressed={state.showLabels} title="田块标签" onClick={() => dispatch({ type: 'toggle_labels' })}><IconTag />标签</button>
+        <button type="button" className="rail-toggle" aria-pressed={state.showRoutes} title="路线与队伍" onClick={() => dispatch({ type: 'toggle_routes' })}><IconRoute />路线</button>
+        <button type="button" className="rail-toggle" aria-pressed={state.showGrid} title="集合点与气象格点" onClick={() => dispatch({ type: 'toggle_grid' })}><IconGrid />格点</button>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label"><IconCompare />对照</span>
+        <select
+          className="rail-select"
+          value={state.compareBaseIndex ?? ''}
+          aria-label="对照基线版本"
+          onChange={(e) => dispatch({ type: 'set_compare', baseIndex: e.target.value === '' ? null : Number(e.target.value) })}
+        >
+          <option value="">关闭</option>
+          {state.history.map((h, i) =>
+            i === state.currentIndex ? null : (
+              <option key={h.scene.revision} value={i}>r{h.scene.revision}</option>
+            ),
+          )}
+        </select>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label">版本</span>
+        <button type="button" className="rail-step" aria-label="撤销" disabled={state.currentIndex <= 0 || busy} onClick={() => dispatch({ type: 'undo' })}><IconUndo /></button>
+        <button type="button" className="rail-step" aria-label="重做" disabled={state.currentIndex >= state.history.length - 1 || busy} onClick={() => dispatch({ type: 'redo' })}><IconRedo /></button>
+        <span className="rail-value mono">r{current.scene.revision}/{state.history.length}</span>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label"><IconDownload />导出</span>
+        <button type="button" className="rail-step" title="气象 CSV" onClick={() => exportWeatherCSV(current.scene, state.weather)}>CSV</button>
+        <button type="button" className="rail-step" title="田块 GeoJSON" onClick={() => exportFieldsGeoJSON(current.scene, current.result, state.fields)}>GEO</button>
+        <button type="button" className="rail-step" title="计算说明 MD" onClick={() => exportNotes(current.scene, current.result, current.run, state.weather)}>MD</button>
+      </div>
+      <div className="rail-group">
+        <span className="rail-label">预留</span>
+        <button type="button" className="rail-step" disabled title="移动集合点：接口已预留（constraints.depot），本轮未实现"><IconLock /></button>
+        <button type="button" className="rail-step" disabled title="道路受阻：接口已预留（constraints.blocked_edges），本轮未实现"><IconRoad /></button>
+        <button type="button" className="rail-step" title="回到示范区视角" onClick={() => dispatch({ type: 'fly_to_demo' })}><IconTarget /></button>
+      </div>
+    </div>
+  );
+}
