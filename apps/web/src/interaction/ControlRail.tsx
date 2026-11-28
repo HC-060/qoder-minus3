@@ -6,13 +6,35 @@ import { exportWeatherCSV, exportFieldsGeoJSON, exportNotes } from '../research/
 import {
   IconClock, IconUsers, IconVeil, IconTag, IconRoute, IconGrid, IconCompare,
   IconUndo, IconRedo, IconDownload, IconTarget, IconMinus, IconPlus, IconLock, IconRoad,
+  IconSave, IconHelp,
 } from '../components/Icons';
 
-export function ControlRail() {
+const EDGES = [
+  { key: 'O–A', from: 'O', to: 'A' },
+  { key: 'O–B', from: 'O', to: 'B' },
+  { key: 'O–C', from: 'O', to: 'C' },
+  { key: 'A–B', from: 'A', to: 'B' },
+  { key: 'A–C', from: 'A', to: 'C' },
+  { key: 'B–C', from: 'B', to: 'C' },
+];
+
+export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () => void; onOpenGuide: () => void }) {
   const { state, dispatch, current, submit } = useStore();
   const busy = state.activeRequest !== null;
   const departMs = ms(current.scene.constraints.departure_time);
   const sceneDate = current.scene.constraints.departure_time.slice(0, 10);
+  const blocked = current.scene.constraints.blocked_edges;
+  const blockedKey = blocked.length > 0 ? EDGES.find((e) => e.from === blocked[0].from && e.to === blocked[0].to)?.key ?? '' : '';
+
+  const applyBlocked = (key: string) => {
+    if (busy) return;
+    if (key === '') {
+      submit({ blocked_edges: [] }, '清除道路阻断', 'user_edit', []);
+      return;
+    }
+    const edge = EDGES.find((e) => e.key === key);
+    if (edge) submit({ blocked_edges: [{ from: edge.from, to: edge.to }] }, `道路阻断 ${edge.key}`, 'user_edit', []);
+  };
 
   const shiftDeparture = (deltaMin: number) => {
     if (busy) return;
@@ -74,6 +96,19 @@ export function ControlRail() {
         />
       </div>
       <div className="rail-group">
+        <span className="rail-label"><IconRoad />阻断</span>
+        <select
+          className="rail-select"
+          value={blockedKey}
+          aria-label="道路阻断边（演示，两端节点间双向不可通行）"
+          disabled={busy}
+          onChange={(e) => applyBlocked(e.target.value)}
+        >
+          <option value="">无</option>
+          {EDGES.map((e) => <option key={e.key} value={e.key}>{e.key}</option>)}
+        </select>
+      </div>
+      <div className="rail-group">
         <span className="rail-label">显示</span>
         <button type="button" className="rail-toggle" aria-pressed={state.showLabels} title="田块标签" onClick={() => dispatch({ type: 'toggle_labels' })}><IconTag />标签</button>
         <button type="button" className="rail-toggle" aria-pressed={state.showRoutes} title="路线与队伍" onClick={() => dispatch({ type: 'toggle_routes' })}><IconRoute />路线</button>
@@ -108,9 +143,13 @@ export function ControlRail() {
         <button type="button" className="rail-step" title="计算说明 MD" onClick={() => exportNotes(current.scene, current.result, current.run, state.weather)}>MD</button>
       </div>
       <div className="rail-group">
+        <span className="rail-label"><IconSave />会话</span>
+        <button type="button" className="rail-step" onClick={onOpenScenes} title="场景保存 / 打开"><IconSave /></button>
+        <button type="button" className="rail-step" onClick={onOpenGuide} title="操作说明"><IconHelp /></button>
+      </div>
+      <div className="rail-group">
         <span className="rail-label">预留</span>
-        <button type="button" className="rail-step" disabled title="移动集合点：接口已预留（constraints.depot），本轮未实现"><IconLock /></button>
-        <button type="button" className="rail-step" disabled title="道路受阻：接口已预留（constraints.blocked_edges），本轮未实现"><IconRoad /></button>
+        <button type="button" className="rail-step" disabled title="移动集合点：契约仅存 depot_id、无坐标，需先升契约（见交接 CR）"><IconLock /></button>
         <button type="button" className="rail-step" title="回到示范区视角" onClick={() => dispatch({ type: 'fly_to_demo' })}><IconTarget /></button>
       </div>
     </div>

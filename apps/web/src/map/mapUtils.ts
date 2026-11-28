@@ -107,6 +107,28 @@ export interface TeamPosition {
   phase: string;
 }
 
+export function nodeCoords(fields: Field[]): Record<string, Position> {
+  const out: Record<string, Position> = { O: DEPOT_COORD };
+  for (const f of fields) {
+    const node = NODE_BY_FIELD[f.field_id];
+    if (node) out[node] = fieldCentroid(f);
+  }
+  return out;
+}
+
+export function blockedEdgesFC(scene: Scene, fields: Field[]): FeatureCollection {
+  const coords = nodeCoords(fields);
+  const features: Feature<LineString>[] = [];
+  for (const e of scene.constraints.blocked_edges) {
+    const a = coords[e.from];
+    const b = coords[e.to];
+    if (a && b) {
+      features.push({ type: 'Feature', properties: { label: `${e.from}–${e.to}` }, geometry: { type: 'LineString', coordinates: [a, b] } });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 export function teamPositions(result: Result, fields: Field[], scene: Scene, timeMs: number): TeamPosition[] {
   const byId = new Map(fields.map((f) => [f.field_id, f]));
   const departMs = ms(scene.constraints.departure_time);

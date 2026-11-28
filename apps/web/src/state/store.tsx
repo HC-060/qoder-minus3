@@ -1,5 +1,5 @@
 // 场景版本链与交互状态。过期返回在 reducer 中按 request_id 丢弃，旧结果不被覆盖。
-import { createContext, useCallback, useContext, useMemo, useReducer, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Scene, Field, WeatherSeries, Run, Result, Artifact } from '../contracts/types';
 import type { ContractCheck } from '../contracts/fixtures';
@@ -35,6 +35,13 @@ export interface ActiveRequest {
   origin: 'user_edit' | 'goal';
 }
 
+export interface SavedScene {
+  id: string;
+  name: string;
+  savedAt: string;
+  snapshot: VersionEntry;
+}
+
 export interface DemoState {
   fields: Field[];
   weather: WeatherSeries;
@@ -58,6 +65,8 @@ export interface DemoState {
   showLabels: boolean;
   showRoutes: boolean;
   showGrid: boolean;
+  savedScenes: SavedScene[];
+  guideOpen: boolean;
 }
 
 export type DemoAction =
@@ -83,7 +92,11 @@ export type DemoAction =
   | { type: 'run_failed'; run: Run; requestId: string }
   | { type: 'undo' }
   | { type: 'redo' }
-  | { type: 'jump'; index: number };
+  | { type: 'jump'; index: number }
+  | { type: 'save_scene'; name: string }
+  | { type: 'delete_saved'; id: string }
+  | { type: 'open_saved'; id: string }
+  | { type: 'set_guide'; open: boolean };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -197,10 +210,46 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
       const index = Math.max(0, Math.min(action.index, state.history.length - 1));
       return { ...state, currentIndex: index, compareBaseIndex: null };
     }
+    case 'save_scene': {
+      const entry = state.history[state.currentIndex];
+      const saved: SavedScene = {
+        id: `saved-${Date.now()}`,
+        name: action.name.trim() || `r${entry.scene.revision} ${entry.label}`,
+        savedAt: new Date().toISOString(),
+        snapshot: entry,
+      };
+      return { ...state, savedScenes: [saved, ...state.savedScenes] };
+    }
+    case 'delete_saved':
+      return { ...state, savedScenes: state.savedScenes.filter((s) => s.id !== action.id) };
+    case 'open_saved': {
+      const saved = state.savedScenes.find((s) => s.id === action.id);
+      if (!saved) return state;
+      return {
+        ...state,
+        history: [saved.snapshot],
+        currentIndex: 0,
+        selectedFieldIds: [],
+        compareBaseIndex: null,
+        playing: false,
+        timeMs: ms(saved.snapshot.scene.constraints.departure_time),
+        activeRun: null,
+        activeRequest: null,
+        lastFailed: null,
+        staleNotice: null,
+        drawerOpen: false,
+      };
+    }
+    case 'set_guide':
+      return { ...state, guideOpen: action.open };
   }
 }
 
-const initialState: DemoState = {
+const STORAGE_KEY = 'minus3.session.v1';
+const GUIDE_KEY = 'minus3.guide.seen';
+
+function baseInitial(): DemoState {
+  return {
   fields: demoFields,
   weather: fixtureWeather,
   history: [
@@ -233,7 +282,54 @@ const initialState: DemoState = {
   showLabels: true,
   showRoutes: true,
   showGrid: true,
-};
+  savedScenes: [],
+  guideOpen: true,
+  };
+}
+
+interface PersistedSession {
+  history?: VersionEntry[];
+  currentIndex?: number;
+  selectedFieldIds?: string[];
+  timeMs?: number;
+  compareBaseIndex?: number | null;
+  savedScenes?: SavedScene[];
+}
+
+function loadInitial(): DemoState {
+  const base = baseInitial();
+  try {
+    base.guideOpen = localStorage.getItem(GUIDE_KEY) !== '1';
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const p = JSON.parse(raw) as PersistedSession;
+    if (!Array.isArray(p.history) || p.history.length === 0) return base;
+    const valid = p.history.every(
+      (e) => e && e.scene && e.scene.scene_id && e.result && e.result.result_id && e.run && e.run.run_id && e.artifact && e.artifact.artifact_id && Array.isArray(e.checks),
+    );
+    if (!valid) return base;
+    const idx = Math.min(Math.max(0, Number(p.currentIndex) || 0), p.history.length - 1);
+    const savedScenes = Array.isArray(p.savedScenes)
+      ? p.savedScenes.filter((s) => s && s.snapshot && s.snapshot.scene && s.snapshot.scene.scene_id)
+      : [];
+    return {
+      ...base,
+      history: p.history,
+      currentIndex: idx,
+      selectedFieldIds: Array.isArray(p.selectedFieldIds) ? p.selectedFieldIds.filter((x) => typeof x === 'string') : [],
+      timeMs: typeof p.timeMs === 'number' && Number.isFinite(p.timeMs) ? p.timeMs : base.timeMs,
+      compareBaseIndex:
+        typeof p.compareBaseIndex === 'number' && p.compareBaseIndex >= 0 && p.compareBaseIndex < p.history.length
+          ? p.compareBaseIndex
+          : null,
+      savedScenes,
+    };
+  } catch {
+    return base;
+  }
+}
+
+const initialState: DemoState = loadInitial();
 
 interface StoreValue {
   state: DemoState;
@@ -253,6 +349,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   if (import.meta.env.DEV) {
     (window as unknown as { __minus3dispatch?: React.Dispatch<DemoAction> }).__minus3dispatch = dispatch;
   }
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        const payload: PersistedSession = {
+          history: state.history,
+          currentIndex: state.currentIndex,
+          selectedFieldIds: state.selectedFieldIds,
+          timeMs: state.timeMs,
+          compareBaseIndex: state.compareBaseIndex,
+          savedScenes: state.savedScenes,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // 存储配额/隐私模式失败不阻塞交互
+      }
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
+
+  useEffect(() => {
+    try {
+      if (state.guideOpen) localStorage.removeItem(GUIDE_KEY);
+      else localStorage.setItem(GUIDE_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }, [state.guideOpen]);
 
   const submit = useCallback(
     (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => {

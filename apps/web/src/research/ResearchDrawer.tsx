@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useStore } from '../state/store';
 import { TempCurve } from './TempCurve';
 import { exportWeatherCSV, exportFieldsGeoJSON, exportNotes } from './exports';
-import { hhmmIn8, ms } from '../demo/demoData';
+import { hhmmIn8, isoIn8, ms } from '../demo/demoData';
 import type { WeatherSeries } from '../contracts/types';
 
 const WEATHER_META: { key: keyof WeatherSeries; label: string; unit?: string }[] = [
@@ -37,7 +37,8 @@ function MetaValue({ weather, k, unit }: { weather: WeatherSeries; k: keyof Weat
 }
 
 export function ResearchDrawer() {
-  const { state, dispatch, current, compareBase } = useStore();
+  const { state, dispatch, current, compareBase, submit } = useStore();
+  const busy = state.activeRequest !== null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -160,6 +161,10 @@ export function ResearchDrawer() {
             公里级格点绘制到田块不意味着田块独立观测；三田块共用 {w.native_grid_id}。
             未插值、未降尺度、未做高程处理。发布/抓取/有效时间分列，不混同。
           </p>
+          <p className="demo-note">
+            地形剖面 / 高程：本场景未提供 DEM（native_grid_elevation_m、target_elevation_m 均为 null 且有原因），
+            剖面缺失，不以合成数据代替。
+          </p>
         </details>
 
         <details open>
@@ -187,11 +192,38 @@ export function ResearchDrawer() {
             <dt>solver_version</dt><dd>{result.solver.solver_version ?? 'null（未运行求解器）'}</dd>
             <dt>objective_value</dt><dd>{result.solver.objective_value}（按时完成数）</dd>
             <dt>proof_reference</dt><dd>{result.solver.proof_reference ?? 'null'}</dd>
+            <dt>blocked_edges</dt><dd>{scene.constraints.blocked_edges.length > 0 ? scene.constraints.blocked_edges.map((e) => `${e.from}–${e.to}（双向）`).join('、') : '无'}</dd>
+            <dt>completed_tasks</dt><dd>{scene.constraints.completed_tasks.length > 0 ? scene.constraints.completed_tasks.join('、') : '无'}</dd>
           </dl>
           <h4>限制</h4>
           <ul>{result.solver.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
           <h4>假设</h4>
           <ul>{result.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
+          <h4>敏感性试验（另建 revision，不覆盖基线）</h4>
+          <div className="export-row">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                submit(
+                  { departure_time: isoIn8(ms(scene.constraints.departure_time) + 10 * 60000) },
+                  '敏感性试验：出发+10分',
+                  'user_edit',
+                  [],
+                )
+              }
+            >
+              出发 +10 分
+            </button>
+            <button
+              type="button"
+              disabled={busy || scene.constraints.team_count >= 2}
+              onClick={() => submit({ team_count: scene.constraints.team_count + 1 }, '敏感性试验：队伍+1', 'user_edit', [])}
+            >
+              队伍 +1
+            </button>
+          </div>
+          <p className="demo-note">试验是人为扰动情景，不是置信区间；基线与旧版本保留在版本链。</p>
           <h4>质量</h4>
           <p>{result.quality.quality_status}：{result.quality.quality_note}</p>
         </details>

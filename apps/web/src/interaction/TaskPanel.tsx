@@ -3,6 +3,7 @@
 import { useStore } from '../state/store';
 import { hhmmIn8, ms } from '../demo/demoData';
 import { STATE_LABEL, taskStateAt } from '../map/mapUtils';
+import { plannedTravelS, fmtMinutes } from './metrics';
 import type { PreparationTask } from '../contracts/types';
 
 function fmt(iso: string | null): string {
@@ -20,8 +21,15 @@ function slackLabel(t: PreparationTask): string {
 }
 
 export function TaskPanel() {
-  const { state, dispatch, current, compareBase } = useStore();
+  const { state, dispatch, current, compareBase, submit } = useStore();
   const tasks = current.result.preparation_tasks;
+  const busy = state.activeRequest !== null;
+  const lockedFields = current.scene.constraints.completed_tasks;
+
+  const lock = (fieldId: string) =>
+    submit({ completed_tasks: [...lockedFields, fieldId] }, `锁定 ${fieldId} 已完成`, 'user_edit', []);
+  const unlock = (fieldId: string) =>
+    submit({ completed_tasks: lockedFields.filter((f) => f !== fieldId) }, `解除锁定 ${fieldId}`, 'user_edit', []);
 
   return (
     <section className="task-panel" aria-label="准备任务表">
@@ -29,6 +37,11 @@ export function TaskPanel() {
         <span>队伍 {current.result.metrics.team_count}</span>
         <span>完成 {current.result.metrics.completed_task_count} 块</span>
         <span className="ontime">按时 {current.result.metrics.on_time_task_count} 块</span>
+        <span title="由作业开始/结束时间推导的计划转场，不是实测行驶时间">
+          转场 {fmtMinutes(plannedTravelS(current.result, current.scene))}
+          {compareBase && `（对照 ${fmtMinutes(plannedTravelS(compareBase.result, compareBase.scene))}）`}
+        </span>
+        <span className="muted" title="material_capacity 未实现，资源缺口无法计算">资源缺口 缺失</span>
         {compareBase && (
           <span className="delta">对照 r{compareBase.scene.revision}：{compareBase.result.metrics.on_time_task_count}→{current.result.metrics.on_time_task_count}</span>
         )}
@@ -73,7 +86,19 @@ export function TaskPanel() {
                 <td className="mono">{windowLabel(t)}</td>
                 <td className="mono">{fmt(t.deadline)}</td>
                 <td title={t.slack_s === null ? '缺失' : `${t.slack_s} s`}>{slackLabel(t)}</td>
-                <td><span className={`state-tag state-${st}`}>{STATE_LABEL[st]}</span></td>
+                <td>
+                  <span className={`state-tag state-${st}`}>{STATE_LABEL[st]}</span>
+                  {t.status === 'scheduled' && (
+                    <button type="button" className="mini-btn" disabled={busy} onClick={() => lock(t.field_id)} title="标记该田块已完成并锁定；重算只安排未完成部分">
+                      锁定
+                    </button>
+                  )}
+                  {t.status === 'completed_locked' && (
+                    <button type="button" className="mini-btn" disabled={busy} onClick={() => unlock(t.field_id)} title="解除锁定并重新排程">
+                      解除
+                    </button>
+                  )}
+                </td>
               </FragmentRow>
             );
           })}
