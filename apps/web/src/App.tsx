@@ -42,7 +42,7 @@ export default function App() {
           <span className="sc-seg sc-scene">{current.scene.scene_id}</span>
           <span className="sc-seg sc-rev">r{current.scene.revision}</span>
           <span className="sc-seg sc-run"><i className={`run-dot run-${runState}`} />{RUN_LABEL[runState] ?? runState}</span>
-          <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示</span>
+          <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示 · {state.runSource === 'remote' ? '云端网关' : '本地推算'}</span>
         </div>
         <nav className="seg" aria-label="视图切换">
           <button type="button" className="seg-btn" aria-label="全国视角" onClick={() => dispatch({ type: 'fly_national' })}><IconGlobe /><span className="btn-label">全国</span></button>

@@ -70,7 +70,11 @@ export function GoalBar() {
       </div>
       {proposal && (
         <div className="goal-proposal">
-          <p className="demo-note">本地演示解析（确定性规则），非云端 Agent；约束可修正后提交，将创建新 revision。</p>
+          <p className="demo-note">
+            目标解析为前端确定性规则（非云端 Agent）；提交后经
+            {state.runSource === 'remote' ? '云端网关计算' : '本地演示推算'}
+            ，约束可修正，将创建新 revision。
+          </p>
           {proposal.changes.length > 0 && (
             <ul className="chips">{proposal.changes.map((c) => <li key={c}>{c}</li>)}</ul>
           )}

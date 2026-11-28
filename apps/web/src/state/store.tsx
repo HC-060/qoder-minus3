@@ -14,6 +14,9 @@ import {
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
+import { RUN_SOURCE } from '../gateway/config';
+import type { RunSource } from '../gateway/config';
+import { startRemoteRun } from '../gateway/runService';
 
 export interface VersionEntry {
   scene: Scene;
@@ -67,6 +70,7 @@ export interface DemoState {
   showGrid: boolean;
   savedScenes: SavedScene[];
   guideOpen: boolean;
+  runSource: RunSource;
 }
 
 export type DemoAction =
@@ -284,6 +288,7 @@ function baseInitial(): DemoState {
   showGrid: true,
   savedScenes: [],
   guideOpen: true,
+  runSource: RUN_SOURCE,
   };
 }
 
@@ -345,6 +350,26 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const counterRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const launch = useCallback(
+    (request: ActiveRequest, baseResult: Result) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const { requestId, runId, scene, priorityFieldIds } = request;
+      const onProgress = (run: Run) => dispatch({ type: 'run_progress', run });
+      const onCompleted = (run: Run, result: Result, artifact: Artifact, checks: ContractCheck[]) =>
+        dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
+      const onFailed = (run: Run) => dispatch({ type: 'run_failed', run, requestId });
+      if (state.runSource === 'remote') {
+        void startRemoteRun({ scene, baseResult, priorityFieldIds, requestId, signal: controller.signal, onProgress, onCompleted, onFailed });
+      } else {
+        startDemoRun({ scene, baseResult, priorityFieldIds, requestId, runId, fail: state.failNext, onProgress, onCompleted, onFailed });
+      }
+    },
+    [state.runSource, state.failNext],
+  );
 
   if (import.meta.env.DEV) {
     (window as unknown as { __minus3dispatch?: React.Dispatch<DemoAction> }).__minus3dispatch = dispatch;
@@ -383,8 +408,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const base = state.history[state.currentIndex];
       const scene = makeRevisionScene(base.scene, changes, priorityFieldIds);
       counterRef.current += 1;
-      const requestId = `demo-req-${counterRef.current}`;
-      const runId = `demo-run-${counterRef.current}`;
+      const requestId = `req-${Date.now()}-${counterRef.current}`;
+      const runId = `run-${Date.now()}-${counterRef.current}`;
       const request: ActiveRequest = {
         requestId,
         runId,
@@ -394,44 +419,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         label,
         origin,
       };
-      dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId), request });
-      startDemoRun({
-        scene,
-        baseResult: base.result,
-        priorityFieldIds,
-        requestId,
-        runId,
-        fail: state.failNext,
-        onProgress: (run) => dispatch({ type: 'run_progress', run }),
-        onCompleted: (run, result, artifact, checks) =>
-          dispatch({ type: 'run_completed', run, result, artifact, checks, requestId }),
-        onFailed: (run) => dispatch({ type: 'run_failed', run, requestId }),
-      });
+      const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+      dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId, runtime), request });
+      launch(request, base.result);
     },
-    [state.history, state.currentIndex, state.failNext],
+    [state.history, state.currentIndex, state.runSource, launch],
   );
 
   const retry = useCallback(() => {
     const f = state.lastFailed;
     if (!f) return;
     counterRef.current += 1;
-    const requestId = `demo-req-${counterRef.current}`;
-    const runId = `demo-run-${counterRef.current}`;
+    const requestId = `req-${Date.now()}-${counterRef.current}`;
+    const runId = `run-${Date.now()}-${counterRef.current}`;
     const request: ActiveRequest = { ...f, requestId, runId, baseIndex: state.currentIndex };
-    dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId), request });
-    startDemoRun({
-      scene: f.scene,
-      baseResult: state.history[state.currentIndex].result,
-      priorityFieldIds: f.priorityFieldIds,
-      requestId,
-      runId,
-      fail: false,
-      onProgress: (run) => dispatch({ type: 'run_progress', run }),
-      onCompleted: (run, result, artifact, checks) =>
-        dispatch({ type: 'run_completed', run, result, artifact, checks, requestId }),
-      onFailed: (run) => dispatch({ type: 'run_failed', run, requestId }),
-    });
-  }, [state.lastFailed, state.currentIndex, state.history]);
+    const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+    dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId, runtime), request });
+    launch(request, state.history[state.currentIndex].result);
+  }, [state.lastFailed, state.currentIndex, state.history, state.runSource, launch]);
 
   const value = useMemo<StoreValue>(() => {
     const current = state.history[state.currentIndex];
