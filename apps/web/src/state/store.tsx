@@ -363,7 +363,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
       const onFailed = (run: Run) => dispatch({ type: 'run_failed', run, requestId });
       if (state.runSource === 'remote') {
-        void startRemoteRun({ scene, baseResult, priorityFieldIds, requestId, signal: controller.signal, onProgress, onCompleted, onFailed });
+        void startRemoteRun({ scene, baseResultId: baseResult.result_id, requestId, signal: controller.signal, onProgress, onCompleted, onFailed });
       } else {
         startDemoRun({ scene, baseResult, priorityFieldIds, requestId, runId, fail: state.failNext, onProgress, onCompleted, onFailed });
       }

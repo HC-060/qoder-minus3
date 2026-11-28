@@ -9,11 +9,24 @@ const STAGES: { key: RunStatus; label: string }[] = [
   { key: 'validating', label: '校验' },
 ];
 
+// 失败 code → 主操作（C 2026-11-28 枚举）
+const FAIL_ACTION: Record<string, { label: string; retry: boolean }> = {
+  validation_error: { label: '调整参数后重试', retry: true },
+  stale_revision: { label: '重新提交当前场景', retry: true },
+  run_not_found: { label: '重试', retry: true },
+  rate_limited: { label: '稍后重试', retry: true },
+  quota_exceeded: { label: '重试', retry: true },
+  cloud_error: { label: '重试', retry: true },
+  internal: { label: '重试', retry: true },
+};
+
 export function StatusBanner() {
   const { state, dispatch, current, retry } = useStore();
   const run = state.activeRun;
   const inFlight = run !== null && run.status !== 'failed' && run.status !== 'completed' && run.status !== 'cancelled';
   const failed = run !== null && run.status === 'failed';
+  const failCode = failed ? String((run?.error as { code?: string } | null)?.code ?? '') : '';
+  const action = FAIL_ACTION[failCode] ?? { label: '重试', retry: true };
 
   return (
     <div className="status-banner" aria-live="polite">
@@ -29,7 +42,8 @@ export function StatusBanner() {
       {failed && run && (
         <span className="run-failed" role="alert">
           请求 {run.request_id} 失败：{String((run.error as { message?: string } | null)?.message ?? '未知错误')}
-          <button type="button" onClick={retry}>重试</button>
+          {failCode && <span className="mono fail-code">{failCode}</span>}
+          {action.retry && <button type="button" onClick={retry}>{action.label}</button>}
           <span className="keep-old">旧结果 r{current.scene.revision} 仍可查看</span>
         </span>
       )}

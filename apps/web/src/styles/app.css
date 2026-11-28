@@ -207,6 +207,7 @@ input[type="time"] { color-scheme: light; }
 .stage { padding: 2px 8px; border-radius: 6px; background: var(--mist); color: var(--slate); }
 .stage.current { background: linear-gradient(135deg, #f7a728, var(--amber)); color: #2b1800; font-weight: 700; }
 .keep-old { color: var(--slate); }
+.fail-code { font-size: 10px; color: var(--red); background: rgba(214, 69, 69, 0.1); padding: 1px 6px; border-radius: 5px; }
 
 /* 任务 dock：宽屏在流左栏 */
 .dock {
