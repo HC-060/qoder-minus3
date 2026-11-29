@@ -5,7 +5,6 @@ import { useStore } from '../state/store';
 import { TempCurve } from './TempCurve';
 import { exportWeatherCSV, exportFieldsGeoJSON, exportNotes } from './exports';
 import { hhmmIn8, isoIn8, ms } from '../demo/demoData';
-import { yudongPackage } from '../demo/datasets';
 import type { WeatherSeries } from '../contracts/types';
 
 const WEATHER_META: { key: keyof WeatherSeries; label: string; unit?: string }[] = [
@@ -63,27 +62,28 @@ export function ResearchDrawer() {
       <div className="drawer-body">
         {state.dataset === 'yudong' && (
           <details open>
-            <summary>豫东数据包（B01 真实公开数据）</summary>
+            <summary>豫东真实数据来源</summary>
             <dl className="kv">
-              <dt>范围 WGS84</dt><dd className="mono">{[...yudongPackage.bounds_wgs84].join(', ')}</dd>
-              <dt>田块</dt><dd>{yudongPackage.fields.collection}（FTW 2024 第二版），遥感推断边界，非经营边界；CC-BY-4.0</dd>
-              <dt>气温</dt><dd>{yudongPackage.weather.weather_series.dataset}（reanalysis），格点间隔 {yudongPackage.weather.native_grid_spacing_deg}°，24 小时，{yudongPackage.weather.min_c ?? '?'} ~ {yudongPackage.weather.max_c ?? '?'} °C</dd>
-              <dt>地形 DEM</dt><dd>{yudongPackage.terrain.tile}（{yudongPackage.terrain.vertical_datum}）：min {yudongPackage.terrain.min_m} m / p05 {yudongPackage.terrain.p05_m} / median {yudongPackage.terrain.median_m} / p95 {yudongPackage.terrain.p95_m} / max {yudongPackage.terrain.max_m}；高差(p95−p05) {yudongPackage.terrain.p95_minus_p05_m} m</dd>
+              <dt>范围 WGS84</dt><dd className="mono">{scene.aoi.coordinates[0].slice(0, 4).map((p) => p.join(',')).join(' / ')}</dd>
+              <dt>田块</dt><dd>{String(scene.data_sources.find((s) => s.data_kind === 'remote_sensing_inference')?.version ?? 'FTW 2024')}（遥感推断边界，非经营边界；CC-BY-4.0）</dd>
+              <dt>气温</dt><dd>{state.weather.dataset ?? 'ERA5-Land'}（reanalysis），{state.weather.native_grid_resolution_m ?? '?'} m 格点，{state.weather.temperatures.length} 个有效时刻</dd>
+              <dt>地形 DEM</dt><dd>{state.terrain ? `${state.terrain.tile}（${state.terrain.vertical_datum}）：min ${state.terrain.min_m} / p05 ${state.terrain.p05_m} / median ${state.terrain.median_m} / p95 ${state.terrain.p95_m} / max ${state.terrain.max_m}；高差 ${state.terrain.p95_minus_p05_m} m` : '未提供'}</dd>
             </dl>
-            <h4>三个田块样本（FTW 推断）</h4>
+            <h4>田块样本（FTW 推断）</h4>
             <table className="mini">
-              <thead><tr><th>field_id</th><th>ftw_score</th><th>ftw_area_m2</th></tr></thead>
+              <thead><tr><th>field_id</th><th>area_m2</th><th>area_crs</th><th>crop/stage</th></tr></thead>
               <tbody>
-                {yudongPackage.fields.field_samples.map((s) => (
-                  <tr key={s.field.field_id}>
-                    <td className="mono">{s.field.field_id}</td>
-                    <td>{s.ftw_score}</td>
-                    <td>{s.ftw_area_m2}</td>
+                {state.fields.map((f) => (
+                  <tr key={f.field_id}>
+                    <td className="mono">{f.field_id}</td>
+                    <td>{f.area_m2 === null ? `null（${f.missing_reasons.area_m2 ?? '缺失'}）` : Math.round(f.area_m2)}</td>
+                    <td>{f.area_crs ?? '缺失'}</td>
+                    <td>{f.crop === 'unknown' ? '未知' : f.crop} / {f.stage === 'unknown' ? '未知' : f.stage}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="demo-note">数据包不含排程/温度评估结果；任务表初始为"未排程"。作物/阶段 unknown。DEM 高程含植被与构筑物。</p>
+            <p className="demo-note">FTW 2024 遥感图斑、ERA5-Land 逐时气温、Copernicus DEM 30 m 统计；缺失值按 null + 原因。作物/阶段未知；推断分数非校准概率。</p>
           </details>
         )}
         <details open>
@@ -187,7 +187,7 @@ export function ResearchDrawer() {
             公里级格点绘制到田块不意味着田块独立观测；三田块共用 {w.native_grid_id}。
             未插值、未降尺度、未做高程处理。发布/抓取/有效时间分列，不混同。
           </p>
-          {state.runSource !== 'demo' && (
+          {state.dataset === 'demo' && state.runSource !== 'demo' && (
             <p className="warn">
               注意：以上气象元数据与温度序列为<b>本地合成夹具</b>，不是本次云端 Result 的一部分，仅用于展示字段口径。
             </p>
@@ -199,12 +199,14 @@ export function ResearchDrawer() {
         </details>
 
         <details open>
-          <summary>温度曲线{state.runSource === 'demo' ? '（与时间轴/选区联动）' : ''}</summary>
-          {state.runSource === 'demo' ? (
+          <summary>温度曲线{state.dataset === 'yudong' ? '（ERA5-Land 逐时，与时间轴联动）' : state.runSource === 'demo' ? '（与时间轴/选区联动）' : ''}</summary>
+          {state.dataset === 'yudong' ? (
+            <TempCurve />
+          ) : state.runSource === 'demo' ? (
             <TempCurve />
           ) : (
             <p className="demo-note">
-              当前为云端结果模式：下方温度序列/曲线来自<b>本地合成夹具</b>（WeatherSeries），与云端 Result 不同源，
+              当前为云端结果模式：温度序列/曲线来自<b>本地合成夹具</b>（WeatherSeries），与云端 Result 不同源，
               已隐藏以免误导。云端暂未返回温度序列（受控文件/曲线端点未实现），阀值与逐时温度待结果补齐后再展示。
             </p>
           )}

@@ -6,7 +6,7 @@ import type { FeatureCollection, Feature } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useStore } from '../state/store';
 import { DEMO_CENTER, DEPOT_COORD, fieldCentroid } from '../demo/demoData';
-import { datasetMeta } from '../demo/datasets';
+import { datasetCenter } from '../demo/datasets';
 import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, blockedEdgesFC, EMPTY_FC, STATE_LABEL } from './mapUtils';
 
 const NATIONAL_CENTER: [number, number] = [106.5, 34.5];
@@ -372,9 +372,16 @@ export function MapView() {
   // 示范区飞行
   useEffect(() => {
     if (!ready || !mapRef.current || state.flyToDemoNonce === 0) return;
-    const meta = datasetMeta(state.dataset);
+    const meta = datasetCenter(state.dataset);
     mapRef.current.flyTo({ center: meta.center, zoom: meta.zoom, duration: 1800 });
   }, [state.flyToDemoNonce, ready, state.dataset]);
+
+  // 切换数据集后 fitBounds 到新 AOI
+  useEffect(() => {
+    if (!ready || !mapRef.current || !state.fitBounds) return;
+    const [[w, s], [e, n]] = state.fitBounds;
+    mapRef.current.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 16, duration: 1200 });
+  }, [state.fitNonce, ready]);
 
   useEffect(() => {
     if (!ready || !mapRef.current || state.flyNationalNonce === 0) return;

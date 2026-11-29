@@ -1,0 +1,624 @@
+{
+  "meta": {
+    "dataset": "b01-yudong",
+    "generated_at": "2026-11-29",
+    "source": "data/catalog/b01/yudong.json",
+    "note": "result 为 null，等待 b02-yudong-result.json"
+  },
+  "scene": {
+    "schema_version": "0.1",
+    "scene_id": "b01-yudong",
+    "revision": 1,
+    "parent_revision": null,
+    "aoi": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            114.47,
+            34.635
+          ],
+          [
+            114.51,
+            34.635
+          ],
+          [
+            114.51,
+            34.665
+          ],
+          [
+            114.47,
+            34.665
+          ],
+          [
+            114.47,
+            34.635
+          ]
+        ]
+      ]
+    },
+    "time_window": {
+      "start_at": "2024-01-22T00:00:00Z",
+      "end_at": "2024-01-22T23:00:00Z"
+    },
+    "field_refs": [
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34880"
+      },
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34883"
+      },
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34886"
+      }
+    ],
+    "data_sources": [
+      {
+        "source_id": "b01-demo-assumptions",
+        "data_kind": "synthetic",
+        "processing_type": "07_section_7_fixed_values",
+        "version": "0.1.0",
+        "retrieved_at": "2026-11-29T04:41:16Z"
+      },
+      {
+        "source_id": "ftw-2e-2024-utm50",
+        "data_kind": "remote_sensing_inference",
+        "processing_type": "b01_ftw_2024_probe",
+        "version": "ftw-s2-2024",
+        "retrieved_at": "2026-11-29T04:41:16Z"
+      },
+      {
+        "source_id": "b01-era5-land",
+        "data_kind": "reanalysis",
+        "processing_type": "b01_era5_land_hourly",
+        "version": "b01-era5-land-hourly-utc-1.0.0",
+        "retrieved_at": "2026-11-29T04:41:24Z"
+      }
+    ],
+    "constraints": {
+      "team_count": 1,
+      "departure_time": "2024-01-22T17:00:00+08:00",
+      "depot": {
+        "depot_id": "O"
+      },
+      "travel_time_source": "synthetic_matrix_07_7",
+      "duration_source": "synthetic_fixture_07_7",
+      "task_durations_s": {
+        "ftw-s2-2024:50SKD_0_0-34880": 1200,
+        "ftw-s2-2024:50SKD_0_0-34883": 2400,
+        "ftw-s2-2024:50SKD_0_0-34886": 1800
+      },
+      "task_deadlines": {
+        "ftw-s2-2024:50SKD_0_0-34880": "2024-01-22T19:00:00+08:00",
+        "ftw-s2-2024:50SKD_0_0-34883": "2024-01-22T19:30:00+08:00",
+        "ftw-s2-2024:50SKD_0_0-34886": "2024-01-22T19:00:00+08:00"
+      },
+      "travel_time_matrix_s": {
+        "O": {
+          "O": 0,
+          "A": 600,
+          "B": 600,
+          "C": 1500
+        },
+        "A": {
+          "O": 600,
+          "A": 0,
+          "B": 600,
+          "C": 1200
+        },
+        "B": {
+          "O": 600,
+          "A": 600,
+          "B": 0,
+          "C": 1200
+        },
+        "C": {
+          "O": 1500,
+          "A": 1200,
+          "B": 1200,
+          "C": 0
+        }
+      },
+      "blocked_edges": [],
+      "completed_tasks": [],
+      "material_capacity": null,
+      "priority_rule": "max_on_time_tasks",
+      "constraint_provenance": {
+        "team_count": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "departure_time": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "depot": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "travel_time_source": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "duration_source": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "task_durations_s": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "task_deadlines": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "travel_time_matrix_s": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "blocked_edges": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "completed_tasks": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "material_capacity": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        },
+        "priority_rule": {
+          "source_id": "b01-demo-assumptions",
+          "is_demo_assumption": true
+        }
+      }
+    },
+    "assumptions": [
+      "B01 豫东真实数据包：FTW 2024 遥感推断田块 + ERA5-Land 逐时气温(reanalysis) + Copernicus DEM 统计。",
+      "任务时长/截止/旅行时间采用 07 §7 固定值，属演示假设，不是农事常数。",
+      "田块为遥感推断边界，非经营边界；作物/阶段 unknown。"
+    ],
+    "data_kind": "remote_sensing_inference"
+  },
+  "fields": [
+    {
+      "field_id": "ftw-s2-2024:50SKD_0_0-34880",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.47827581586097,
+              34.664799753785694
+            ],
+            [
+              114.47819813462445,
+              34.66466292350754
+            ],
+            [
+              114.47817975232064,
+              34.664369560970556
+            ],
+            [
+              114.47812933086882,
+              34.66423329486179
+            ],
+            [
+              114.47813820797708,
+              34.66394049651938
+            ],
+            [
+              114.47822476526517,
+              34.6637845284474
+            ],
+            [
+              114.4783617436649,
+              34.66376482633881
+            ],
+            [
+              114.47844010719874,
+              34.66387913355064
+            ],
+            [
+              114.47843737612747,
+              34.66396922537189
+            ],
+            [
+              114.47851710544377,
+              34.66403848663213
+            ],
+            [
+              114.4785668447039,
+              34.66419727556327
+            ],
+            [
+              114.47855387250529,
+              34.66462521172016
+            ],
+            [
+              114.47857840091437,
+              34.66471586765983
+            ],
+            [
+              114.47852183375082,
+              34.664782308271825
+            ],
+            [
+              114.47827581586097,
+              34.664799753785694
+            ]
+          ]
+        ]
+      },
+      "geometry_source": "ftw-2e-2024-utm50",
+      "area_m2": 3631.249999973661,
+      "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+      "area_crs": "EPSG:32650",
+      "sources": [
+        {
+          "source_id": "ftw-2e-2024-utm50",
+          "data_kind": "remote_sensing_inference",
+          "processing_type": "subset_of_predicted_field_boundaries",
+          "version": "ftw-2e-2024-utm50:f7c82dcb31c5b6b4582f473193bd01388416f0107ced54b67fda1b898e7b98b2",
+          "retrieved_at": "2026-11-29T04:41:16Z"
+        }
+      ],
+      "quality": {
+        "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+      },
+      "crop": "unknown",
+      "stage": "unknown",
+      "missing_reasons": {},
+      "data_kind": "remote_sensing_inference"
+    },
+    {
+      "field_id": "ftw-s2-2024:50SKD_0_0-34883",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.47541836253575,
+              34.66458282025943
+            ],
+            [
+              114.47536862918807,
+              34.664424030302385
+            ],
+            [
+              114.4753754652633,
+              34.66419880129641
+            ],
+            [
+              114.47535230771975,
+              34.664063099060726
+            ],
+            [
+              114.47540819320713,
+              34.66401918290526
+            ],
+            [
+              114.47557038095907,
+              34.664067617510554
+            ],
+            [
+              114.47556833031273,
+              34.66413518622496
+            ],
+            [
+              114.4754845020566,
+              34.664201060557
+            ],
+            [
+              114.47548245133035,
+              34.66426862926545
+            ],
+            [
+              114.47556286188912,
+              34.66431536945923
+            ],
+            [
+              114.47553081768854,
+              34.664472464990794
+            ],
+            [
+              114.4757188986605,
+              34.664566510040416
+            ],
+            [
+              114.47541836253575,
+              34.66458282025943
+            ]
+          ]
+        ]
+      },
+      "geometry_source": "ftw-2e-2024-utm50",
+      "area_m2": 971.8750000382715,
+      "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+      "area_crs": "EPSG:32650",
+      "sources": [
+        {
+          "source_id": "ftw-2e-2024-utm50",
+          "data_kind": "remote_sensing_inference",
+          "processing_type": "subset_of_predicted_field_boundaries",
+          "version": "ftw-2e-2024-utm50:f7c82dcb31c5b6b4582f473193bd01388416f0107ced54b67fda1b898e7b98b2",
+          "retrieved_at": "2026-11-29T04:41:16Z"
+        }
+      ],
+      "quality": {
+        "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+      },
+      "crop": "unknown",
+      "stage": "unknown",
+      "missing_reasons": {},
+      "data_kind": "remote_sensing_inference"
+    },
+    {
+      "field_id": "ftw-s2-2024:50SKD_0_0-34886",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.4792292579506,
+              34.66394053691959
+            ],
+            [
+              114.47933146944311,
+              34.664168022422864
+            ],
+            [
+              114.47937575013341,
+              34.664506994847585
+            ],
+            [
+              114.47918356931622,
+              34.66454809306957
+            ],
+            [
+              114.47913041572738,
+              34.664501919165545
+            ],
+            [
+              114.47913928940282,
+              34.66420912061007
+            ],
+            [
+              114.47911612566739,
+              34.66407341882366
+            ],
+            [
+              114.47914679779745,
+              34.66396136797364
+            ],
+            [
+              114.4792292579506,
+              34.66394053691959
+            ]
+          ]
+        ]
+      },
+      "geometry_source": "ftw-2e-2024-utm50",
+      "area_m2": 1143.7500000046566,
+      "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+      "area_crs": "EPSG:32650",
+      "sources": [
+        {
+          "source_id": "ftw-2e-2024-utm50",
+          "data_kind": "remote_sensing_inference",
+          "processing_type": "subset_of_predicted_field_boundaries",
+          "version": "ftw-2e-2024-utm50:f7c82dcb31c5b6b4582f473193bd01388416f0107ced54b67fda1b898e7b98b2",
+          "retrieved_at": "2026-11-29T04:41:16Z"
+        }
+      ],
+      "quality": {
+        "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+      },
+      "crop": "unknown",
+      "stage": "unknown",
+      "missing_reasons": {},
+      "data_kind": "remote_sensing_inference"
+    }
+  ],
+  "weather_series": {
+    "series_id": "b01-era5-land-yudong-20240122",
+    "native_grid_id": null,
+    "native_grid_location": {
+      "type": "Point",
+      "coordinates": [
+        114.5,
+        34.700005
+      ]
+    },
+    "native_grid_resolution_m": 11000,
+    "provider": "Open-Meteo / Copernicus Climate Change Service / ECMWF",
+    "dataset": "ERA5-Land",
+    "dataset_version": null,
+    "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=34.65&longitude=114.49&start_date=2024-01-22&end_date=2024-01-22&hourly=temperature_2m&models=era5_land&elevation=nan&timezone=GMT&cell_selection=nearest",
+    "license_ref": "https://creativecommons.org/licenses/by/4.0/",
+    "retrieved_at": "2026-11-29T04:41:24Z",
+    "issued_at": null,
+    "available_at": null,
+    "valid_times": [
+      "2024-01-22T00:00:00Z",
+      "2024-01-22T01:00:00Z",
+      "2024-01-22T02:00:00Z",
+      "2024-01-22T03:00:00Z",
+      "2024-01-22T04:00:00Z",
+      "2024-01-22T05:00:00Z",
+      "2024-01-22T06:00:00Z",
+      "2024-01-22T07:00:00Z",
+      "2024-01-22T08:00:00Z",
+      "2024-01-22T09:00:00Z",
+      "2024-01-22T10:00:00Z",
+      "2024-01-22T11:00:00Z",
+      "2024-01-22T12:00:00Z",
+      "2024-01-22T13:00:00Z",
+      "2024-01-22T14:00:00Z",
+      "2024-01-22T15:00:00Z",
+      "2024-01-22T16:00:00Z",
+      "2024-01-22T17:00:00Z",
+      "2024-01-22T18:00:00Z",
+      "2024-01-22T19:00:00Z",
+      "2024-01-22T20:00:00Z",
+      "2024-01-22T21:00:00Z",
+      "2024-01-22T22:00:00Z",
+      "2024-01-22T23:00:00Z"
+    ],
+    "native_grid_elevation_m": 68.0,
+    "target_elevation_m": null,
+    "elevation_processing": "elevation=nan disables Open-Meteo statistical downscaling.",
+    "missing_fraction": 0.0,
+    "method_version": "b01-era5-land-hourly-utc-1.0.0",
+    "temperature_variable": "temperature_2m",
+    "temperatures": [
+      {
+        "valid_at": "2024-01-22T00:00:00Z",
+        "temperature_c": -7.3
+      },
+      {
+        "valid_at": "2024-01-22T01:00:00Z",
+        "temperature_c": -6.2
+      },
+      {
+        "valid_at": "2024-01-22T02:00:00Z",
+        "temperature_c": -4.8
+      },
+      {
+        "valid_at": "2024-01-22T03:00:00Z",
+        "temperature_c": -3.7
+      },
+      {
+        "valid_at": "2024-01-22T04:00:00Z",
+        "temperature_c": -2.8
+      },
+      {
+        "valid_at": "2024-01-22T05:00:00Z",
+        "temperature_c": -2.1
+      },
+      {
+        "valid_at": "2024-01-22T06:00:00Z",
+        "temperature_c": -1.8
+      },
+      {
+        "valid_at": "2024-01-22T07:00:00Z",
+        "temperature_c": -1.9
+      },
+      {
+        "valid_at": "2024-01-22T08:00:00Z",
+        "temperature_c": -2.2
+      },
+      {
+        "valid_at": "2024-01-22T09:00:00Z",
+        "temperature_c": -2.9
+      },
+      {
+        "valid_at": "2024-01-22T10:00:00Z",
+        "temperature_c": -4.2
+      },
+      {
+        "valid_at": "2024-01-22T11:00:00Z",
+        "temperature_c": -5.2
+      },
+      {
+        "valid_at": "2024-01-22T12:00:00Z",
+        "temperature_c": -6.0
+      },
+      {
+        "valid_at": "2024-01-22T13:00:00Z",
+        "temperature_c": -6.3
+      },
+      {
+        "valid_at": "2024-01-22T14:00:00Z",
+        "temperature_c": -5.9
+      },
+      {
+        "valid_at": "2024-01-22T15:00:00Z",
+        "temperature_c": -6.2
+      },
+      {
+        "valid_at": "2024-01-22T16:00:00Z",
+        "temperature_c": -7.0
+      },
+      {
+        "valid_at": "2024-01-22T17:00:00Z",
+        "temperature_c": -7.2
+      },
+      {
+        "valid_at": "2024-01-22T18:00:00Z",
+        "temperature_c": -7.6
+      },
+      {
+        "valid_at": "2024-01-22T19:00:00Z",
+        "temperature_c": -8.0
+      },
+      {
+        "valid_at": "2024-01-22T20:00:00Z",
+        "temperature_c": -8.0
+      },
+      {
+        "valid_at": "2024-01-22T21:00:00Z",
+        "temperature_c": -8.1
+      },
+      {
+        "valid_at": "2024-01-22T22:00:00Z",
+        "temperature_c": -8.1
+      },
+      {
+        "valid_at": "2024-01-22T23:00:00Z",
+        "temperature_c": -8.1
+      }
+    ],
+    "processing_history": [
+      {
+        "processing_type": "map_archive_hours_to_iso_utc",
+        "version": "b01-era5-land-hourly-utc-1.0.0",
+        "performed_at": "2026-11-29T04:41:24Z",
+        "description": "UTC hourly timestamps made explicit; Celsius values preserved."
+      }
+    ],
+    "sources": [
+      {
+        "data_kind": "reanalysis",
+        "processing_type": "fetch_historical_grid_series",
+        "version": "Open-Meteo archive API v1, era5_land",
+        "retrieved_at": "2026-11-29T04:41:24Z"
+      }
+    ],
+    "missing_reasons": {
+      "native_grid_id": "接口返回中心坐标，未公开稳定的格点 ID。",
+      "dataset_version": "请求锁定 ERA5-Land，接口未公开上游具体修订号。",
+      "issued_at": "历史再分析接口未公开有效时刻的首次发布时间。",
+      "available_at": "接口未公开各小时的首次可用时间。",
+      "target_elevation_m": "请求禁用降尺度，未指定地块目标高程。"
+    },
+    "data_kind": "reanalysis"
+  },
+  "terrain": {
+    "tile": "Copernicus_DSM_COG_10_N34_00_E114_00_DEM",
+    "url": "https://s3.eu-central-1.amazonaws.com/copernicus-dem-30m/Copernicus_DSM_COG_10_N34_00_E114_00_DEM/Copernicus_DSM_COG_10_N34_00_E114_00_DEM.tif",
+    "version": "GLO-30 Public, Copernicus DEM 2021 release",
+    "retrieved_at": "2026-11-29T04:41:22Z",
+    "horizontal_crs": "EPSG:4326",
+    "vertical_datum": "EGM2008",
+    "spacing_degrees": [
+      0.0002777777777777778,
+      0.0002777777777777778
+    ],
+    "nodata": null,
+    "window_columns_rows": [
+      145,
+      109
+    ],
+    "valid_cells": 15805,
+    "missing_cells": 0,
+    "min_m": 63.862361907958984,
+    "p05_m": 66.58890380859376,
+    "median_m": 68.05138397216797,
+    "p95_m": 76.02555236816406,
+    "max_m": 84.56366729736328,
+    "p95_minus_p05_m": 9.436648559570301
+  },
+  "result": null
+}

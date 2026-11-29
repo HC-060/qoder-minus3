@@ -133,10 +133,11 @@ export interface RunResponse {
   result?: unknown;
 }
 
-export async function gatewayCreateRun(scene: Scene, requestId: string, signal?: AbortSignal): Promise<CreateRunResponse> {
+export async function gatewayCreateRun(scene: Scene, requestId: string, dataset: 'b01-yudong' | 'fixture', signal?: AbortSignal): Promise<CreateRunResponse> {
   const body = {
     aoi: scene.aoi,
     parameters: {
+      dataset,
       scene_id: scene.scene_id,
       revision: scene.revision,
       team_count: scene.constraints.team_count,

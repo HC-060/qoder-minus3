@@ -73,6 +73,12 @@ export function StatusBanner() {
           </div>
         </details>
       )}
+      {state.loadError && (
+        <span className="run-failed" role="alert">
+          场景加载失败：{state.loadError}
+          <button type="button" onClick={() => dispatch({ type: 'dataset_load_error', message: '' })}>关闭</button>
+        </span>
+      )}
       {state.staleNotice && (
         <span className="stale-notice" role="status">
           {state.staleNotice}
