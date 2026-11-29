@@ -27,7 +27,7 @@ const ERROR_HINT: Record<string, string> = {
   validation_error: '云端结果未通过契约校验，旧结果已保留。',
   stale_revision: '场景版本已过期，请刷新场景后重新发起。',
   run_not_found: '任务不存在，已清理本地任务状态。',
-  rate_limited: '体验次数已用完（该会话 1 次 / 全局 20 次），请稍后再试。',
+  rate_limited: '体验次数已用完（该会话 5 次 / 全局 30 次，2026-11-30 18:00 起生效），请稍后再试。',
   quota_exceeded: '云端额度已熔断，暂不可用。',
   cloud_error: '云端执行失败，旧结果已保留，可重试。',
   internal: '网关内部错误，请稍后重试。',
@@ -113,18 +113,21 @@ function checkRunLenient(run: Run): ContractCheck {
     : { name: 'Run', ok: false, detail: problems.join('；') };
 }
 
-function artifactRefFrom(result: Result, run: Run): Artifact {  return {
+// artifact 不内嵌；且网关暂未实现 get_artifact 端点，因此不给可点击地址，只保留受控引用说明，
+// 避免用户点出 invalid_action。字节/摘要/有效期如实标缺失。
+function artifactRefFrom(result: Result, run: Run): Artifact {
+  return {
     artifact_id: result.schedule.artifact_ref.artifact_id,
     purpose: 'preparation_schedule',
     format: 'application/json',
-    controlled_read_url: `https://minus3-app-rnbqqpcb1da.qoder.zone/functions/v1/app?action=get_artifact&artifact_id=${encodeURIComponent(result.schedule.artifact_ref.artifact_id)}`,
+    controlled_read_url: '',
     byte_count: null,
     checksum: { algorithm: 'sha256', value: null },
     source_run_id: run.run_id,
     valid_until: null,
     missing_reasons: {
-      byte_count: '网关不内嵌 artifact；按受控读取地址按需获取。',
-      checksum_value: '未拉取受控文件，未计算校验摘要。',
+      byte_count: '网关不内嵌 artifact；受控文件未实现，无字节数。',
+      checksum_value: '受控文件未实现，未计算校验摘要。',
       valid_until: '网关未返回 artifact 有效期。',
     },
     data_kind: 'synthetic',
