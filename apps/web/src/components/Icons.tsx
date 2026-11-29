@@ -89,3 +89,9 @@ export const IconSave = ({ size = 16 }: P) => (
 export const IconHelp = ({ size = 16 }: P) => (
   <svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.9.4-1.4 1-1.4 2.2M12 17h.01" /></svg>
 );
+export const IconLayers = ({ size = 16 }: P) => (
+  <svg {...base(size)}><path d="M12 3 3 8l9 5 9-5z" /><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" /></svg>
+);
+export const IconParcel = ({ size = 16 }: P) => (
+  <svg {...base(size)}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></svg>
+);

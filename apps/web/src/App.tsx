@@ -10,7 +10,7 @@ import { Legend } from './components/Legend';
 import { StatusBanner } from './components/StatusBanner';
 import { Guide } from './components/Guide';
 import { SceneManager } from './components/SceneManager';
-import { IconSnow, IconGlobe, IconTarget, IconBox, IconPanel, IconFlask } from './components/Icons';
+import { IconSnow, IconGlobe, IconTarget, IconBox, IconPanel, IconFlask, IconLayers, IconParcel } from './components/Icons';
 
 const RUN_LABEL: Record<string, string> = {
   queued: '排队',
@@ -23,11 +23,12 @@ const RUN_LABEL: Record<string, string> = {
 };
 
 export default function App() {
-  const { state, dispatch, current } = useStore();
+  const { state, dispatch, current, switchDataset } = useStore();
   const [panelOpen, setPanelOpen] = useState(() => window.matchMedia('(min-width: 901px)').matches);
   const [legendOpen, setLegendOpen] = useState(false);
   const [sceneOpen, setSceneOpen] = useState(false);
   const runState = state.activeRun?.status ?? current.run.status;
+  const yudongHasResult = current.result.input_summary.operation !== 'data_package_preview';
   return (
     <div className="app">
       <header className="topbar">
@@ -42,9 +43,11 @@ export default function App() {
           <span className="sc-seg sc-scene">{current.scene.scene_id}</span>
           <span className="sc-seg sc-rev">r{current.scene.revision}</span>
           <span className="sc-seg sc-run"><i className={`run-dot run-${runState}`} />{RUN_LABEL[runState] ?? runState}</span>
-          <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示 · {state.runSource === 'remote' ? '云端网关' : '本地推算'}</span>
+          <span className="sc-seg sc-demo"><i className="demo-dot" />{state.dataset === 'yudong' ? (yudongHasResult ? '真实数据（ERA5-Land / FTW）· B02 计算' : '真实数据（ERA5-Land / FTW）· 结果待接入') : `合成演示 · ${state.runSource === 'remote' ? '实时云端' : '本地推算'} · 占位计算`}</span>
         </div>
         <nav className="seg" aria-label="视图切换">
+          <button type="button" className="seg-btn" aria-label="杭州示范区（合成演示）" aria-pressed={state.dataset === 'demo'} onClick={() => switchDataset('demo')}><IconLayers /><span className="btn-label">杭州</span></button>
+          <button type="button" className="seg-btn" aria-label="豫东真实数据" aria-pressed={state.dataset === 'yudong'} onClick={() => switchDataset('yudong')}><IconParcel /><span className="btn-label">豫东</span></button>
           <button type="button" className="seg-btn" aria-label="全国视角" onClick={() => dispatch({ type: 'fly_national' })}><IconGlobe /><span className="btn-label">全国</span></button>
           <button type="button" className="seg-btn" aria-label="进入示范区" onClick={() => dispatch({ type: 'fly_to_demo' })}><IconTarget /><span className="btn-label">示范区</span></button>
           <button type="button" className="seg-btn" aria-label="框选田块" aria-pressed={state.boxSelectMode} onClick={() => dispatch({ type: 'set_box_mode', on: !state.boxSelectMode })}><IconBox /><span className="btn-label">框选</span></button>

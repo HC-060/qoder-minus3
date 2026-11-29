@@ -12,6 +12,8 @@ import {
   baselineReport,
 } from '../contracts/fixtures';
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
+import { loadDataset, aoiBounds } from '../demo/datasets';
+import type { DatasetId, LoadedDataset, B01Terrain } from '../demo/datasets';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
 import { RUN_SOURCE } from '../gateway/config';
@@ -72,6 +74,11 @@ export interface DemoState {
   guideOpen: boolean;
   runSource: RunSource;
   gatewayAck: GatewayAck | null;
+  dataset: DatasetId;
+  terrain: B01Terrain | null;
+  fitBounds: [[number, number], [number, number]] | null;
+  fitNonce: number;
+  loadError: string | null;
 }
 
 export interface GatewayAck {
@@ -115,7 +122,10 @@ export type DemoAction =
   | { type: 'gateway_ack'; ack: GatewayAck }
   | { type: 'run_ack_completed'; run: Run }
   | { type: 'run_mismatch'; run: Run; detail: string }
-  | { type: 'clear_ack' };
+  | { type: 'clear_ack' }
+  | { type: 'switch_dataset'; dataset: DatasetId }
+  | { type: 'dataset_loaded'; dataset: DatasetId; loaded: LoadedDataset }
+  | { type: 'dataset_load_error'; message: string };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -286,6 +296,46 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
     }
     case 'clear_ack':
       return { ...state, gatewayAck: null };
+    case 'dataset_loaded': {
+      const d = action.loaded;
+      return {
+        ...state,
+        dataset: action.dataset,
+        fields: d.fields,
+        weather: d.weather,
+        terrain: d.terrain,
+        loadError: null,
+        history: [{
+          scene: d.scene,
+          result: d.base.result,
+          run: d.base.run,
+          artifact: d.base.artifact,
+          label: d.base.label,
+          origin: 'fixture',
+          checks: d.base.checks,
+        }],
+        currentIndex: 0,
+        selectedFieldIds: [],
+        compareBaseIndex: null,
+        playing: false,
+        timeMs: ms(d.scene.time_window.start_at),
+        activeRun: null,
+        activeRequest: null,
+        lastFailed: null,
+        staleNotice: null,
+        gatewayAck: null,
+        failNext: false,
+        flyToDemoNonce: state.flyToDemoNonce + 1,
+        fitBounds: aoiBounds(d.scene),
+        fitNonce: state.fitNonce + 1,
+      };
+    }
+    case 'dataset_load_error':
+      return { ...state, loadError: action.message };
+    case 'switch_dataset':
+      return state; // 实际加载在 provider 异步完成，再 dispatch dataset_loaded
+    default:
+      return state;
   }
 }
 
@@ -330,6 +380,11 @@ function baseInitial(): DemoState {
   guideOpen: true,
   runSource: RUN_SOURCE,
   gatewayAck: null,
+  dataset: 'demo',
+  terrain: null,
+  fitBounds: null,
+  fitNonce: 0,
+  loadError: null,
   };
 }
 
@@ -384,6 +439,7 @@ interface StoreValue {
   compareBase: VersionEntry | null;
   submit: (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => void;
   retry: () => void;
+  switchDataset: (id: DatasetId) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -392,6 +448,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const counterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const switchDatasetBusyRef = useRef(false);
 
   const launch = useCallback(
     (request: ActiveRequest, baseResult: Result) => {
@@ -488,14 +545,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     launch(request, state.history[state.currentIndex].result);
   }, [state.lastFailed, state.currentIndex, state.history, state.runSource, launch]);
 
+  const switchDataset = useCallback(
+    (id: DatasetId) => {
+      if (id === state.dataset) return;
+      switchDatasetBusyRef.current = true;
+      loadDataset(id)
+        .then((loaded) => dispatch({ type: 'dataset_loaded', dataset: id, loaded }))
+        .catch((e: unknown) => dispatch({ type: 'dataset_load_error', message: String((e as Error)?.message ?? e) }))
+        .finally(() => {
+          switchDatasetBusyRef.current = false;
+        });
+    },
+    [state.dataset],
+  );
+
   const value = useMemo<StoreValue>(() => {
     const current = state.history[state.currentIndex];
     const compareBase =
       state.compareBaseIndex !== null && state.compareBaseIndex !== state.currentIndex
         ? state.history[state.compareBaseIndex]
         : null;
-    return { state, dispatch, current, compareBase, submit, retry };
-  }, [state, submit, retry]);
+    return { state, dispatch, current, compareBase, submit, retry, switchDataset };
+  }, [state, submit, retry, switchDataset]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

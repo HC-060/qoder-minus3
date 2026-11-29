@@ -172,3 +172,14 @@ function lerpPos(a: Position, b: Position, k: number): Position {
 }
 
 export const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+// 时间轴域：优先用当前 WeatherSeries 的有效时刻；无序列则回退演示窗口。
+export function weatherDomain(weather: WeatherSeries): { start: number; end: number } {
+  const ts = weather.temperatures.map((p) => ms(p.valid_at)).filter((n) => Number.isFinite(n));
+  if (ts.length >= 2) {
+    const min = Math.min(...ts);
+    const max = Math.max(...ts);
+    return { start: min, end: max > min ? max : min + 3600_000 };
+  }
+  return { start: ms('2026-11-25T17:00:00+08:00'), end: ms('2026-11-25T21:00:00+08:00') };
+}
