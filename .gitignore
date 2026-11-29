@@ -1,5 +1,7 @@
 node_modules/
 dist/
+!sites/minus3-app/dist/
+!sites/minus3-app/dist/**
 .env
 *.log
 docs/evidence/originals/

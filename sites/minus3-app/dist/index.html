@@ -3,37 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>零下三度 · API</title>
-    <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #eef4f8;
-      color: #172033;
-      font: 16px/1.6 system-ui, sans-serif;
-    }
-    main {
-      width: min(720px, calc(100% - 32px));
-      padding: 32px;
-      background: white;
-      border: 1px solid #dbe3ef;
-      border-radius: 16px;
-    }
-    code {
-      background: #eef4f8;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    </style>
+    <meta name="description" content="零下三度：多地块低温准备地图沙盘。当前为合成演示数据，未接入真实云端计算。" />
+    <title>零下三度 · 地图沙盘（合成演示）</title>
+    <script type="module" crossorigin src="/assets/index-Bi-qHOUY.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-CtKIh9fh.js">
+    <link rel="modulepreload" crossorigin href="/assets/maplibre-CKAOA-Ex.js">
+    <link rel="modulepreload" crossorigin href="/assets/ajv-4c4r81mw.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CNTDaYWX.css">
   </head>
   <body>
-    <main>
-      <h1>零下三度 API</h1>
-      <p>正式站点仅提供云端 action 端点，不包含地图或产品前端。</p>
-      <p><code>create_run</code> 创建云端 Session；<code>get_run</code> 查询 Session events。</p>
-      <p>所有响应均为 JSON；进程内计数为临时实现，不可用于生产限流。</p>
-    </main>
+    <div id="root"></div>
   </body>
 </html>
