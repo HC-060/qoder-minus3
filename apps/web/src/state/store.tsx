@@ -12,7 +12,7 @@ import {
   baselineReport,
 } from '../contracts/fixtures';
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
-import { loadDataset, aoiBounds } from '../demo/datasets';
+import { loadDataset, aoiBounds, fieldsBounds } from '../demo/datasets';
 import type { DatasetId, LoadedDataset, B01Terrain } from '../demo/datasets';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
@@ -330,8 +330,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         staleNotice: null,
         gatewayAck: null,
         failNext: false,
-        flyToDemoNonce: state.flyToDemoNonce + 1,
-        fitBounds: aoiBounds(d.scene),
+        fitBounds: fieldsBounds(d.fields) ?? aoiBounds(d.scene),
         fitNonce: state.fitNonce + 1,
       };
     }

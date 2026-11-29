@@ -376,11 +376,11 @@ export function MapView() {
     mapRef.current.flyTo({ center: meta.center, zoom: meta.zoom, duration: 1800 });
   }, [state.flyToDemoNonce, ready, state.dataset]);
 
-  // 切换数据集后 fitBounds 到新 AOI
+  // 切换数据集后 fitBounds 到新场景（优先田块并集，保证田块都在视野内）
   useEffect(() => {
     if (!ready || !mapRef.current || !state.fitBounds) return;
     const [[w, s], [e, n]] = state.fitBounds;
-    mapRef.current.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 16, duration: 1200 });
+    mapRef.current.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 14, duration: 1200 });
   }, [state.fitNonce, ready]);
 
   useEffect(() => {
