@@ -161,6 +161,11 @@ export function ResearchDrawer() {
             公里级格点绘制到田块不意味着田块独立观测；三田块共用 {w.native_grid_id}。
             未插值、未降尺度、未做高程处理。发布/抓取/有效时间分列，不混同。
           </p>
+          {state.runSource !== 'demo' && (
+            <p className="warn">
+              注意：以上气象元数据与温度序列为<b>本地合成夹具</b>，不是本次云端 Result 的一部分，仅用于展示字段口径。
+            </p>
+          )}
           <p className="demo-note">
             地形剖面 / 高程：本场景未提供 DEM（native_grid_elevation_m、target_elevation_m 均为 null 且有原因），
             剖面缺失，不以合成数据代替。
@@ -168,8 +173,15 @@ export function ResearchDrawer() {
         </details>
 
         <details open>
-          <summary>温度曲线（与时间轴/选区联动）</summary>
-          <TempCurve />
+          <summary>温度曲线{state.runSource === 'demo' ? '（与时间轴/选区联动）' : ''}</summary>
+          {state.runSource === 'demo' ? (
+            <TempCurve />
+          ) : (
+            <p className="demo-note">
+              当前为云端结果模式：下方温度序列/曲线来自<b>本地合成夹具</b>（WeatherSeries），与云端 Result 不同源，
+              已隐藏以免误导。云端暂未返回温度序列（受控文件/曲线端点未实现），阀值与逐时温度待结果补齐后再展示。
+            </p>
+          )}
         </details>
 
         <details>
