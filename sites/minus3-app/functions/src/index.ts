@@ -20,9 +20,42 @@ const CREATE_TIMEOUT_MS = 900;
 const GET_TIMEOUT_MS = 5_000;
 const PLACEHOLDER_START_AT = "2026-11-25T17:00:00+08:00";
 const RATE_LIMIT_EFFECTIVE_FROM = Date.parse("2026-11-30T18:00:00+08:00");
+const MANIFEST_MODERATE_CURVE_C = [
+  -0.4,
+  -1.0,
+  -1.7,
+  -2.4,
+  -3.0,
+  -3.5,
+  -3.8,
+  -3.6,
+  -3.2,
+  -2.7,
+  -2.1,
+  -1.6,
+  -1.1,
+  -0.7,
+];
+const MANIFEST_MODERATE_FIELD_OFFSETS = {
+  "field-a": 0,
+  "field-b": -0.6,
+  "field-c": -1.2,
+};
+
+interface AgentParameterInput {
+  temperature_curve_c?: unknown;
+  field_offsets?: unknown;
+}
+
+interface RunMeta {
+  scene_id: string;
+  revision: number;
+  input_parameters: AgentParameterInput;
+}
 
 // Deliberately unreliable: process-local only. Replace with persistent atomic storage.
 const processCounters = new Map<string, number>();
+const runMeta = new Map<string, RunMeta>();
 
 class ApiError extends Error {
   constructor(
@@ -86,11 +119,6 @@ async function createRun(
   request: Request,
   headers: Record<string, string>,
 ): Promise<Response> {
-  const pat = Deno.env.get("MINUS3_PAT");
-  if (!pat) {
-    throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
-  }
-
   const aoi = body.aoi;
   if (!isPolygon(aoi)) {
     throw new ApiError(
@@ -107,6 +135,24 @@ async function createRun(
       "parameters must be an object",
     );
   }
+  const sceneId = parameters.scene_id;
+  if (typeof sceneId !== "string" || sceneId.trim().length === 0) {
+    throw new ApiError(
+      400,
+      "validation_error",
+      "parameters.scene_id must be a non-empty string",
+    );
+  }
+  const revision = parameters.revision;
+  if (
+    typeof revision !== "number" || !Number.isInteger(revision) || revision < 1
+  ) {
+    throw new ApiError(
+      400,
+      "validation_error",
+      "parameters.revision must be an integer greater than or equal to 1",
+    );
+  }
   const requestId = body.request_id;
   if (
     requestId !== undefined &&
@@ -117,6 +163,10 @@ async function createRun(
       "invalid_request_id",
       "request_id must be a non-empty string",
     );
+  }
+  const pat = Deno.env.get("MINUS3_PAT");
+  if (!pat) {
+    throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
   }
 
   if (getCircuitState() === "open") {
@@ -157,11 +207,28 @@ async function createRun(
   }
 
   const signal = AbortSignal.timeout(CREATE_TIMEOUT_MS);
+  const agentParameters = {
+    ...resolveAgentInputParameters(parameters),
+    scene_id: sceneId,
+    revision,
+  };
   try {
     const sessionId = await createCloudSession(pat, signal);
+    runMeta.set(sessionId, {
+      scene_id: sceneId,
+      revision,
+      input_parameters: {
+        temperature_curve_c: agentParameters.temperature_curve_c,
+        field_offsets: agentParameters.field_offsets,
+      },
+    });
     await sendCloudMessage(
       sessionId,
-      { aoi, parameters, requestId },
+      {
+        aoi,
+        parameters: agentParameters,
+        requestId,
+      },
       pat,
       signal,
     );
@@ -182,16 +249,35 @@ async function getRun(
   runId: unknown,
   headers: Record<string, string>,
 ): Promise<Response> {
-  const pat = Deno.env.get("MINUS3_PAT");
-  if (!pat) {
-    throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
-  }
   if (typeof runId !== "string" || runId.length === 0) {
     throw new ApiError(
       400,
       "invalid_run_id",
       "run_id must be a non-empty string",
     );
+  }
+  const meta = runMeta.get(runId);
+  if (!meta) {
+    return Response.json({
+      run_id: runId,
+      status: "failed",
+      started_at: null,
+      ended_at: null,
+      execution_environment: {
+        runtime: "qoder-cloud-agents",
+        version: "api-v1",
+      },
+      error: {
+        code: "validation_error",
+        message: "run context lost（进程重启）",
+      },
+      missing_reasons: {},
+      result: null,
+    }, { headers });
+  }
+  const pat = Deno.env.get("MINUS3_PAT");
+  if (!pat) {
+    throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
   }
 
   const payload = await cloudFetch(
@@ -223,7 +309,7 @@ async function getRun(
 
   if (text.length > 0) {
     try {
-      const parameters = parseAgentParameters(text);
+      const parameters = parseAgentParameters(text, meta.input_parameters);
       const computed = computePlaceholder({
         temperature_curve_c: parameters.temperature_curve_c,
         threshold_c: parameters.threshold_c,
@@ -234,8 +320,8 @@ async function getRun(
         result_id: `${runId}-result`,
         run_id: runId,
         request_id: `placeholder-${runId}`,
-        scene_id: "placeholder-scene",
-        revision: 1,
+        scene_id: meta.scene_id,
+        revision: meta.revision,
         operation: "plan_preparation",
         scenario: parameters.scenario,
         notes: parameters.notes,
@@ -339,6 +425,8 @@ async function sendCloudMessage(
     "You are the Zero Minus Three parameter extraction agent.",
     "Return ONLY one compact JSON object with exactly these five fields: scenario, temperature_curve_c, threshold_c, field_offsets, notes.",
     "temperature_curve_c must contain 14 hourly numbers; field_offsets must contain field-a, field-b and field-c.",
+    "Preserve the input temperature_curve_c values and order exactly; never replace them with zeros.",
+    "Preserve the input field_offsets values exactly; never replace non-zero offsets with zeros.",
     "Do not calculate t_min, durations, intervals, schedules or any Result fields.",
     "Do not output Markdown fences or any text outside the JSON object.",
     `Input: ${JSON.stringify(input)}`,
@@ -451,7 +539,24 @@ const AGENT_PARAMETER_KEYS = [
   "threshold_c",
 ] as const;
 
-function parseAgentParameters(text: string): AgentParameters {
+export function resolveAgentInputParameters(
+  parameters: Record<string, unknown>,
+) {
+  return {
+    ...parameters,
+    threshold_c: parameters.threshold_c ?? -2,
+    temperature_curve_c: parameters.temperature_curve_c ??
+      [...MANIFEST_MODERATE_CURVE_C],
+    field_offsets: parameters.field_offsets ?? {
+      ...MANIFEST_MODERATE_FIELD_OFFSETS,
+    },
+  };
+}
+
+export function parseAgentParameters(
+  text: string,
+  input?: AgentParameterInput,
+): AgentParameters {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text.trim());
@@ -461,62 +566,127 @@ function parseAgentParameters(text: string): AgentParameters {
   if (!isRecord(parsed)) {
     throw new TypeError("Agent output must be a JSON object");
   }
-  const keys = Object.keys(parsed).sort();
-  const expectedKeys = [...AGENT_PARAMETER_KEYS].sort();
+  const providedKeys = Object.keys(parsed)
+    .filter((key) => key !== "field_offsets")
+    .sort();
+  const expectedKeys = [...AGENT_PARAMETER_KEYS]
+    .filter((key) => key !== "field_offsets")
+    .sort();
   if (
-    keys.length !== expectedKeys.length ||
-    keys.some((key, index) => key !== expectedKeys[index])
+    providedKeys.length !== expectedKeys.length ||
+    providedKeys.some((key, index) => key !== expectedKeys[index])
   ) {
     throw new TypeError(
-      "Agent output must contain only the five parameter fields",
+      "Agent output must contain only scenario, temperature_curve_c, threshold_c, notes and optional field_offsets",
     );
   }
   if (typeof parsed.scenario !== "string" || parsed.scenario.length === 0) {
     throw new TypeError("scenario must be a non-empty string");
   }
-  if (!Array.isArray(parsed.temperature_curve_c)) {
-    throw new TypeError("temperature_curve_c must be an array");
+  if (!isFiniteCurve(parsed.temperature_curve_c)) {
+    throw new TypeError(
+      "temperature_curve_c must contain exactly 14 finite numbers",
+    );
   }
-  if (
-    typeof parsed.threshold_c !== "number" ||
-    !Number.isFinite(parsed.threshold_c)
-  ) {
-    throw new TypeError("threshold_c must be a finite number");
-  }
+  let temperatureCurve = [...parsed.temperature_curve_c];
+  const rawThreshold = Number(parsed.threshold_c);
+  const threshold_c = Number.isFinite(rawThreshold) && rawThreshold <= 0
+    ? rawThreshold
+    : -2;
+  const usedDefaultThreshold = !Number.isFinite(rawThreshold) ||
+    rawThreshold > 0;
   if (typeof parsed.notes !== "string") {
     throw new TypeError("notes must be a string");
   }
-  if (!isRecord(parsed.field_offsets)) {
-    throw new TypeError("field_offsets must be an object");
-  }
-  const offsetKeys = Object.keys(parsed.field_offsets).sort();
-  const expectedOffsetKeys = ["field-a", "field-b", "field-c"];
-  if (
-    offsetKeys.length !== expectedOffsetKeys.length ||
-    offsetKeys.some((key, index) => key !== expectedOffsetKeys[index])
-  ) {
-    throw new TypeError(
-      "field_offsets must contain only field-a, field-b and field-c",
-    );
-  }
-  for (const fieldId of expectedOffsetKeys) {
-    const value = parsed.field_offsets[fieldId];
-    if (typeof value !== "number" || !Number.isFinite(value)) {
-      throw new TypeError(`field_offsets.${fieldId} must be a finite number`);
+  const rawOffsets = isRecord(parsed.field_offsets) ? parsed.field_offsets : {};
+  let fieldOffsets: AgentParameters["field_offsets"] = {
+    "field-a": 0,
+    "field-b": 0,
+    "field-c": 0,
+  };
+  let usedDefaultOffsets = false;
+  for (const fieldId of ["field-a", "field-b", "field-c"] as const) {
+    const numericValue = Number(rawOffsets[fieldId]);
+    if (Number.isFinite(numericValue)) {
+      fieldOffsets[fieldId] = numericValue;
+    } else {
+      usedDefaultOffsets = true;
     }
   }
+  const defaultNotes: string[] = [];
+  if (usedDefaultThreshold) {
+    defaultNotes.push("threshold_c 缺失或非法，使用默认 -2");
+  }
+  if (usedDefaultOffsets) {
+    defaultNotes.push("field_offsets 缺失或非法，使用默认 0");
+  }
+  if (input) {
+    const inputCurve = isFiniteCurve(input.temperature_curve_c)
+      ? input.temperature_curve_c
+      : null;
+    if (
+      inputCurve !== null && isAllZeroCurve(temperatureCurve) &&
+      !isAllZeroCurve(inputCurve)
+    ) {
+      temperatureCurve = [...inputCurve];
+      defaultNotes.push("Agent 返回全 0 温度曲线，已保留输入曲线");
+    }
+
+    const inputOffsets = normalizeInputOffsets(input.field_offsets);
+    if (
+      inputOffsets !== null && isAllZeroOffsets(fieldOffsets) &&
+      !isAllZeroOffsets(inputOffsets)
+    ) {
+      fieldOffsets = inputOffsets;
+      defaultNotes.push("Agent 返回全 0 field_offsets，已保留输入 offsets");
+    }
+  }
+  const notes = defaultNotes.length > 0
+    ? `${parsed.notes}${parsed.notes.length > 0 ? "\n" : ""}${
+      defaultNotes.join("\n")
+    }`
+    : parsed.notes;
 
   return {
     scenario: parsed.scenario,
-    temperature_curve_c: parsed.temperature_curve_c as number[],
-    threshold_c: parsed.threshold_c,
-    field_offsets: {
-      "field-a": parsed.field_offsets["field-a"] as number,
-      "field-b": parsed.field_offsets["field-b"] as number,
-      "field-c": parsed.field_offsets["field-c"] as number,
-    },
-    notes: parsed.notes,
+    temperature_curve_c: temperatureCurve,
+    threshold_c,
+    field_offsets: fieldOffsets,
+    notes,
   };
+}
+
+function isFiniteCurve(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length === 14 &&
+    value.every((point) => typeof point === "number" && Number.isFinite(point));
+}
+
+function isAllZeroCurve(value: number[]): boolean {
+  return value.every((point) => point === 0);
+}
+
+function isAllZeroOffsets(value: AgentParameters["field_offsets"]): boolean {
+  return Object.values(value).every((offset) => offset === 0);
+}
+
+function normalizeInputOffsets(
+  value: unknown,
+): AgentParameters["field_offsets"] | null {
+  if (!isRecord(value)) return null;
+  const offsets: AgentParameters["field_offsets"] = {
+    "field-a": 0,
+    "field-b": 0,
+    "field-c": 0,
+  };
+  let found = false;
+  for (const fieldId of ["field-a", "field-b", "field-c"] as const) {
+    if (!(fieldId in value)) continue;
+    const numericValue = Number(value[fieldId]);
+    if (!Number.isFinite(numericValue)) return null;
+    offsets[fieldId] = numericValue;
+    found = true;
+  }
+  return found ? offsets : null;
 }
 
 function summarizeText(text: string): string {
