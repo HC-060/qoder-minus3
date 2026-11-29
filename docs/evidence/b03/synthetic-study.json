@@ -1,0 +1,3146 @@
+{
+  "kind": "sensitivity_study",
+  "study_id": "b03-three-fields",
+  "description": "敏感性试验。按各版本的情景条件复算，结果用于比较准备计划和格点暴露。",
+  "versions": {
+    "research": "b03-sensitivity-1.0.1",
+    "contract": "v0.1 r4.1",
+    "schedule": "bounded-route-enumeration-1.0.0",
+    "exposure": "hourly-step-1.0.0",
+    "program_sha256": {
+      "__main__.py": "b3379db0a8cad42eaeb19d9b02a1dcff7fad808ea4af296ebfa8f69b520c21b5",
+      "exposure.py": "4554b07fa16b6b92d00b5ed14e9af99168c3b2d3471b3be6f374f3b5626468d0",
+      "schedule.py": "fab8995cda34fb62470a72b5245aa91bf0f391d7b8314bcbc8769bab2ad597c6",
+      "result.py": "351f2a35b495b92fa5c579335310b54099961532c775dfc4556c32f8b435878a",
+      "time_values.py": "8dd1b5bc8e2f63eac745f4d79c701212c4e25c37baf3d0c716996811a25b384c",
+      "research.py": "069499a0de08fc35de8fdbf020967c243064b5d31c537e5091a2918c2e953227"
+    }
+  },
+  "units": {
+    "temperature": "°C",
+    "duration": "s",
+    "length": "m",
+    "area": "m²",
+    "time": "ISO 8601 with offset"
+  },
+  "experiment": {
+    "study_id": "b03-three-fields",
+    "recorded_at": "2026-11-29T05:02:57+00:00",
+    "timeout_s": 8,
+    "baseline": {
+      "scene": {
+        "schema_version": "0.1",
+        "scene_id": "fixture-three-fields",
+        "revision": 1,
+        "parent_revision": null,
+        "aoi": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                119.99,
+                29.99
+              ],
+              [
+                120.01,
+                29.99
+              ],
+              [
+                120.01,
+                30.01
+              ],
+              [
+                119.99,
+                30.01
+              ],
+              [
+                119.99,
+                29.99
+              ]
+            ]
+          ]
+        },
+        "time_window": {
+          "start_at": "2026-11-25T18:00:00+08:00",
+          "end_at": "2026-11-25T20:00:00+08:00"
+        },
+        "field_refs": [
+          {
+            "field_id": "field-a"
+          },
+          {
+            "field_id": "field-b"
+          },
+          {
+            "field_id": "field-c"
+          }
+        ],
+        "data_sources": [
+          {
+            "source_id": "synthetic-scene-source-001",
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          }
+        ],
+        "constraints": {
+          "team_count": 1,
+          "departure_time": "2026-11-25T18:00:00+08:00",
+          "depot": {
+            "depot_id": "O"
+          },
+          "travel_time_source": "synthetic_matrix",
+          "duration_source": "synthetic_fixture",
+          "task_durations_s": {
+            "field-a": 1200,
+            "field-b": 2400,
+            "field-c": 1800
+          },
+          "task_deadlines": {
+            "field-a": "2026-11-25T19:00:00+08:00",
+            "field-b": "2026-11-25T19:30:00+08:00",
+            "field-c": "2026-11-25T19:00:00+08:00"
+          },
+          "travel_time_matrix_s": {
+            "O": {
+              "O": 0,
+              "A": 600,
+              "B": 600,
+              "C": 1500
+            },
+            "A": {
+              "O": 600,
+              "A": 0,
+              "B": 600,
+              "C": 1200
+            },
+            "B": {
+              "O": 600,
+              "A": 600,
+              "B": 0,
+              "C": 1200
+            },
+            "C": {
+              "O": 1500,
+              "A": 1200,
+              "B": 1200,
+              "C": 0
+            }
+          },
+          "blocked_edges": [],
+          "completed_tasks": [],
+          "material_capacity": null,
+          "priority_rule": "max_on_time_tasks",
+          "constraint_provenance": {
+            "team_count": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "departure_time": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "depot": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "travel_time_source": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "duration_source": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "task_durations_s": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "task_deadlines": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "travel_time_matrix_s": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "blocked_edges": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "completed_tasks": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "material_capacity": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            },
+            "priority_rule": {
+              "source_id": "synthetic-scene-source-001",
+              "is_demo_assumption": true
+            }
+          }
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。"
+        ],
+        "data_kind": "synthetic"
+      },
+      "field_nodes": {
+        "field-a": "A",
+        "field-b": "B",
+        "field-c": "C"
+      },
+      "request_id": "synthetic-b03-request-baseline",
+      "run_id": "synthetic-b03-run-baseline",
+      "result_id": "synthetic-b03-result-baseline",
+      "schedule_artifact_id": "synthetic-b03-schedule-baseline",
+      "weather_series": {
+        "series_id": "synthetic-grid-point-001",
+        "native_grid_id": "synthetic-grid-001",
+        "native_grid_location": {
+          "type": "Point",
+          "coordinates": [
+            120.0,
+            30.0
+          ]
+        },
+        "native_grid_resolution_m": 1000,
+        "provider": "synthetic-fixture-provider",
+        "dataset": "synthetic-temperature-grid",
+        "dataset_version": "0.1.0",
+        "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+        "license_ref": "https://example.invalid/licenses/synthetic-only",
+        "retrieved_at": "2026-11-25T17:05:00+08:00",
+        "issued_at": "2026-11-25T17:00:00+08:00",
+        "available_at": null,
+        "valid_times": [
+          "2026-11-25T18:00:00+08:00",
+          "2026-11-25T19:00:00+08:00"
+        ],
+        "native_grid_elevation_m": null,
+        "target_elevation_m": null,
+        "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+        "missing_fraction": 0,
+        "method_version": "synthetic-method-0.1",
+        "temperature_variable": "air_temperature",
+        "temperatures": [
+          {
+            "valid_at": "2026-11-25T18:00:00+08:00",
+            "temperature_c": -2.5
+          },
+          {
+            "valid_at": "2026-11-25T19:00:00+08:00",
+            "temperature_c": -3
+          }
+        ],
+        "processing_history": [
+          {
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "performed_at": "2026-11-25T17:05:00+08:00",
+            "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+          }
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+          "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+          "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+        },
+        "data_kind": "synthetic"
+      },
+      "threshold_c": -2.5,
+      "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+    },
+    "trials": [
+      {
+        "trial_id": "early-departure",
+        "revision": 2,
+        "change": {
+          "kind": "departure_time",
+          "value": "2026-11-25T17:10:00+08:00"
+        }
+      },
+      {
+        "trial_id": "two-teams",
+        "revision": 3,
+        "change": {
+          "kind": "team_count",
+          "value": 2
+        }
+      },
+      {
+        "trial_id": "longer-task",
+        "revision": 4,
+        "change": {
+          "kind": "task_duration",
+          "value": {
+            "field_id": "field-a",
+            "duration_s": 2400
+          }
+        }
+      },
+      {
+        "trial_id": "blocked-road",
+        "revision": 5,
+        "change": {
+          "kind": "blocked_edges",
+          "value": [
+            {
+              "from": "O",
+              "to": "A"
+            }
+          ]
+        }
+      },
+      {
+        "trial_id": "colder-grid",
+        "revision": 6,
+        "change": {
+          "kind": "temperature_delta_c",
+          "value": -1.0
+        }
+      },
+      {
+        "trial_id": "late-departure",
+        "revision": 7,
+        "change": {
+          "kind": "departure_time",
+          "value": "2026-11-25T20:00:00+08:00"
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "status": "completed",
+    "reason": null,
+    "input_sha256": "5d08957856fa396a6597c021de985af138b8163eb1e9a1a4232ea036a790674e",
+    "result": {
+      "run_id": "synthetic-b03-run-baseline",
+      "result_id": "synthetic-b03-result-baseline",
+      "input_summary": {
+        "request_id": "synthetic-b03-request-baseline",
+        "scene_id": "fixture-three-fields",
+        "revision": 1,
+        "operation": "plan_preparation"
+      },
+      "spatial_layers": [],
+      "curves": [],
+      "schedule": {
+        "artifact_ref": {
+          "artifact_id": "synthetic-b03-schedule-baseline"
+        }
+      },
+      "preparation_tasks": [
+        {
+          "task_id": "task-field-a",
+          "field_id": "field-a",
+          "team_id": "team-1",
+          "planned_start": "2026-11-25T18:10:00+08:00",
+          "planned_end": "2026-11-25T18:30:00+08:00",
+          "deadline": "2026-11-25T19:00:00+08:00",
+          "slack_s": 1800,
+          "status": "scheduled",
+          "reason": "转场 600 秒，服务 1200 秒，按截止完成。"
+        },
+        {
+          "task_id": "task-field-b",
+          "field_id": "field-b",
+          "team_id": "team-1",
+          "planned_start": "2026-11-25T18:40:00+08:00",
+          "planned_end": "2026-11-25T19:20:00+08:00",
+          "deadline": "2026-11-25T19:30:00+08:00",
+          "slack_s": 600,
+          "status": "scheduled",
+          "reason": "转场 600 秒，服务 2400 秒，按截止完成。"
+        },
+        {
+          "task_id": "task-field-c",
+          "field_id": "field-c",
+          "team_id": null,
+          "planned_start": null,
+          "planned_end": null,
+          "deadline": "2026-11-25T19:00:00+08:00",
+          "slack_s": null,
+          "status": "unscheduled",
+          "reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+        }
+      ],
+      "metrics": {
+        "team_count": 1,
+        "completed_task_count": 2,
+        "on_time_task_count": 2,
+        "temperature_variable": "air_temperature",
+        "elevation_m": null,
+        "t_min_c": -3,
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+        "below_threshold_duration_s": 3600,
+        "intervals": [
+          {
+            "start_at": "2026-11-25T19:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          }
+        ],
+        "missing_fraction": 0.0,
+        "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+      },
+      "quality": {
+        "quality_status": "partial",
+        "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+      },
+      "solver": {
+        "solver_status": "feasible",
+        "solver_version": "bounded-route-enumeration-1.0.0",
+        "objective_value": 2,
+        "limitations": [
+          "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+          "使用给定的双向道路阻断，安排到最后一项作业为止。",
+          "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+        ],
+        "proof_reference": null
+      },
+      "assumptions": [
+        "synthetic：全部时间按 Asia/Shanghai 解释。",
+        "synthetic：当天无回仓要求，车辆与物资充足。",
+        "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+        "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+        "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+        "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+      ],
+      "sources": [
+        {
+          "data_kind": "synthetic",
+          "processing_type": "synthetic_fixture_copy",
+          "version": "0.1.0",
+          "retrieved_at": "2026-11-25T17:00:00+08:00"
+        },
+        {
+          "data_kind": "synthetic",
+          "processing_type": "synthetic_fixture_copy",
+          "version": "0.1.0",
+          "retrieved_at": "2026-11-25T17:05:00+08:00"
+        }
+      ],
+      "missing_reasons": {
+        "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+        "proof_reference": "本次结果未提供最优性证明。",
+        "task-field-c.planned_start": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+        "task-field-c.planned_end": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+        "task-field-c.slack_s": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+      },
+      "data_kind": "synthetic"
+    }
+  },
+  "trials": [
+    {
+      "trial_id": "early-departure",
+      "revision": 2,
+      "change": {
+        "kind": "departure_time",
+        "value": "2026-11-25T17:10:00+08:00"
+      },
+      "status": "completed",
+      "reason": null,
+      "input_sha256": "5348efb1b07ffab919c6277593b403c55d784eead4265d6b0dc54e40c0534bab",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:early-departure",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:early-departure",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:early-departure",
+          "scene_id": "fixture-three-fields",
+          "revision": 2,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:early-departure"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T17:20:00+08:00",
+            "planned_end": "2026-11-25T17:40:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 4800,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 1200 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:50:00+08:00",
+            "planned_end": "2026-11-25T19:30:00+08:00",
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": 0,
+            "status": "scheduled",
+            "reason": "转场 1200 秒，服务 2400 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:00:00+08:00",
+            "planned_end": "2026-11-25T18:30:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 1800,
+            "status": "scheduled",
+            "reason": "转场 1200 秒，服务 1800 秒，按截止完成。"
+          }
+        ],
+        "metrics": {
+          "team_count": 1,
+          "completed_task_count": 3,
+          "on_time_task_count": 3,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -3,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 3600,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T19:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "feasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 3,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 early-departure，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 2,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:early-departure",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 1,
+            "departure_time": "2026-11-25T17:10:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "synthetic_fixture",
+            "task_durations_s": {
+              "field-a": 1200,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "b03:b03-three-fields:early-departure",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 early-departure，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:early-departure",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:early-departure",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:early-departure",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:early-departure",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -2.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -3
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": 1,
+          "t_min_c": 0,
+          "below_threshold_duration_s": 0
+        },
+        "missing_reasons": {},
+        "retained_on_time": [
+          "field-a",
+          "field-b"
+        ],
+        "new_on_time": [
+          "field-c"
+        ],
+        "lost_on_time": [],
+        "unscheduled": [],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": "2026-11-25T17:40:00+08:00",
+            "baseline_slack_s": 1800,
+            "trial_slack_s": 4800,
+            "slack_delta_s": 3000,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": "2026-11-25T19:30:00+08:00",
+            "baseline_slack_s": 600,
+            "trial_slack_s": 0,
+            "slack_delta_s": -600,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "转场 1200 秒，服务 2400 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": "2026-11-25T18:30:00+08:00",
+            "baseline_slack_s": null,
+            "trial_slack_s": 1800,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "转场 1200 秒，服务 1800 秒，按截止完成。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": "two-teams",
+      "revision": 3,
+      "change": {
+        "kind": "team_count",
+        "value": 2
+      },
+      "status": "completed",
+      "reason": null,
+      "input_sha256": "6aa0c0798298fcfce56fcb573ff99d8ff10743687585c2517041a31623a9aedf",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:two-teams",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:two-teams",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:two-teams",
+          "scene_id": "fixture-three-fields",
+          "revision": 3,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:two-teams"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:10:00+08:00",
+            "planned_end": "2026-11-25T18:30:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 1800,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 1200 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:40:00+08:00",
+            "planned_end": "2026-11-25T19:20:00+08:00",
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": 600,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 2400 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": "team-2",
+            "planned_start": "2026-11-25T18:25:00+08:00",
+            "planned_end": "2026-11-25T18:55:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 300,
+            "status": "scheduled",
+            "reason": "转场 1500 秒，服务 1800 秒，按截止完成。"
+          }
+        ],
+        "metrics": {
+          "team_count": 2,
+          "completed_task_count": 3,
+          "on_time_task_count": 3,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -3,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 3600,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T19:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "feasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 3,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 two-teams，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 3,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:two-teams",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 2,
+            "departure_time": "2026-11-25T18:00:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "synthetic_fixture",
+            "task_durations_s": {
+              "field-a": 1200,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "b03:b03-three-fields:two-teams",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 two-teams，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:two-teams",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:two-teams",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:two-teams",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:two-teams",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -2.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -3
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": 1,
+          "t_min_c": 0,
+          "below_threshold_duration_s": 0
+        },
+        "missing_reasons": {},
+        "retained_on_time": [
+          "field-a",
+          "field-b"
+        ],
+        "new_on_time": [
+          "field-c"
+        ],
+        "lost_on_time": [],
+        "unscheduled": [],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": "2026-11-25T18:30:00+08:00",
+            "baseline_slack_s": 1800,
+            "trial_slack_s": 1800,
+            "slack_delta_s": 0,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": "2026-11-25T19:20:00+08:00",
+            "baseline_slack_s": 600,
+            "trial_slack_s": 600,
+            "slack_delta_s": 0,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": "2026-11-25T18:55:00+08:00",
+            "baseline_slack_s": null,
+            "trial_slack_s": 300,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "转场 1500 秒，服务 1800 秒，按截止完成。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": "longer-task",
+      "revision": 4,
+      "change": {
+        "kind": "task_duration",
+        "value": {
+          "field_id": "field-a",
+          "duration_s": 2400
+        }
+      },
+      "status": "completed",
+      "reason": null,
+      "input_sha256": "017a4a33c72e605b1978785c33200764e1d904239f6109a0cfdf0baa6c7665d4",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:longer-task",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:longer-task",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:longer-task",
+          "scene_id": "fixture-three-fields",
+          "revision": 4,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:longer-task"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:10:00+08:00",
+            "planned_end": "2026-11-25T18:50:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 600,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 2400 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+          }
+        ],
+        "metrics": {
+          "team_count": 1,
+          "completed_task_count": 1,
+          "on_time_task_count": 1,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -3,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 3600,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T19:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "feasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 1,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 longer-task，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。",
+          "task-field-b.planned_start": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-b.planned_end": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-b.slack_s": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.planned_start": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.planned_end": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.slack_s": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 4,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:longer-task",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 1,
+            "departure_time": "2026-11-25T18:00:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "b03:b03-three-fields:longer-task",
+            "task_durations_s": {
+              "field-a": 2400,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "b03:b03-three-fields:longer-task",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "b03:b03-three-fields:longer-task",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 longer-task，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:longer-task",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:longer-task",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:longer-task",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:longer-task",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -2.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -3
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": -1,
+          "t_min_c": 0,
+          "below_threshold_duration_s": 0
+        },
+        "missing_reasons": {},
+        "retained_on_time": [
+          "field-a"
+        ],
+        "new_on_time": [],
+        "lost_on_time": [
+          "field-b"
+        ],
+        "unscheduled": [
+          "field-b",
+          "field-c"
+        ],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": "2026-11-25T18:50:00+08:00",
+            "baseline_slack_s": 1800,
+            "trial_slack_s": 600,
+            "slack_delta_s": -1200,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": null,
+            "baseline_slack_s": 600,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": null,
+            "baseline_slack_s": null,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": "blocked-road",
+      "revision": 5,
+      "change": {
+        "kind": "blocked_edges",
+        "value": [
+          {
+            "from": "O",
+            "to": "A"
+          }
+        ]
+      },
+      "status": "completed",
+      "reason": null,
+      "input_sha256": "c94bf4b76c5e466eceb101bd24ed6e2912e51b18313ab350864716a053d2017d",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:blocked-road",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:blocked-road",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:blocked-road",
+          "scene_id": "fixture-three-fields",
+          "revision": 5,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:blocked-road"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "无按时可行路线（转场受阻、预计完成时刻超过截止）。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:10:00+08:00",
+            "planned_end": "2026-11-25T18:50:00+08:00",
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": 2400,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 2400 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+          }
+        ],
+        "metrics": {
+          "team_count": 1,
+          "completed_task_count": 1,
+          "on_time_task_count": 1,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -3,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 3600,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T19:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "feasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 1,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 blocked-road，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。",
+          "task-field-a.planned_start": "无按时可行路线（转场受阻、预计完成时刻超过截止）。",
+          "task-field-a.planned_end": "无按时可行路线（转场受阻、预计完成时刻超过截止）。",
+          "task-field-a.slack_s": "无按时可行路线（转场受阻、预计完成时刻超过截止）。",
+          "task-field-c.planned_start": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.planned_end": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.slack_s": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 5,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:blocked-road",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 1,
+            "departure_time": "2026-11-25T18:00:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "synthetic_fixture",
+            "task_durations_s": {
+              "field-a": 1200,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [
+              {
+                "from": "O",
+                "to": "A"
+              }
+            ],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "b03:b03-three-fields:blocked-road",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 blocked-road，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:blocked-road",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:blocked-road",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:blocked-road",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:blocked-road",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -2.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -3
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": -1,
+          "t_min_c": 0,
+          "below_threshold_duration_s": 0
+        },
+        "missing_reasons": {},
+        "retained_on_time": [
+          "field-b"
+        ],
+        "new_on_time": [],
+        "lost_on_time": [
+          "field-a"
+        ],
+        "unscheduled": [
+          "field-a",
+          "field-c"
+        ],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": null,
+            "baseline_slack_s": 1800,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "无按时可行路线（转场受阻、预计完成时刻超过截止）。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": "2026-11-25T18:50:00+08:00",
+            "baseline_slack_s": 600,
+            "trial_slack_s": 2400,
+            "slack_delta_s": 1800,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": null,
+            "baseline_slack_s": null,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": "colder-grid",
+      "revision": 6,
+      "change": {
+        "kind": "temperature_delta_c",
+        "value": -1.0
+      },
+      "status": "completed",
+      "reason": null,
+      "input_sha256": "752b608df8a6db87435825d6868c7e0e034aa29a8f1a5afc6a799369b8f5e001",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:colder-grid",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:colder-grid",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:colder-grid",
+          "scene_id": "fixture-three-fields",
+          "revision": 6,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:colder-grid"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:10:00+08:00",
+            "planned_end": "2026-11-25T18:30:00+08:00",
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": 1800,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 1200 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": "team-1",
+            "planned_start": "2026-11-25T18:40:00+08:00",
+            "planned_end": "2026-11-25T19:20:00+08:00",
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": 600,
+            "status": "scheduled",
+            "reason": "转场 600 秒，服务 2400 秒，按截止完成。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+          }
+        ],
+        "metrics": {
+          "team_count": 1,
+          "completed_task_count": 2,
+          "on_time_task_count": 2,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -4.0,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 7200,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T18:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "feasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 2,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 colder-grid，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。",
+          "task-field-c.planned_start": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.planned_end": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+          "task-field-c.slack_s": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 6,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:colder-grid",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 1,
+            "departure_time": "2026-11-25T18:00:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "synthetic_fixture",
+            "task_durations_s": {
+              "field-a": 1200,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 colder-grid，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:colder-grid",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:colder-grid",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:colder-grid",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:colder-grid",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001:b03-three-fields:colder-grid",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -3.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -4.0
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            },
+            {
+              "processing_type": "sensitivity_temperature_offset",
+              "version": "b03-sensitivity-1.0.1",
+              "performed_at": "2026-11-29T05:02:57+00:00",
+              "description": "敏感性试验，已知气温统一偏移 -1.0 °C，缺测保留。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            },
+            {
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": 0,
+          "t_min_c": -1.0,
+          "below_threshold_duration_s": 3600
+        },
+        "missing_reasons": {},
+        "retained_on_time": [
+          "field-a",
+          "field-b"
+        ],
+        "new_on_time": [],
+        "lost_on_time": [],
+        "unscheduled": [
+          "field-c"
+        ],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": "2026-11-25T18:30:00+08:00",
+            "baseline_slack_s": 1800,
+            "trial_slack_s": 1800,
+            "slack_delta_s": 0,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "scheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": "2026-11-25T19:20:00+08:00",
+            "baseline_slack_s": 600,
+            "trial_slack_s": 600,
+            "slack_delta_s": 0,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "missing_reasons": {}
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": null,
+            "baseline_slack_s": null,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": "late-departure",
+      "revision": 7,
+      "change": {
+        "kind": "departure_time",
+        "value": "2026-11-25T20:00:00+08:00"
+      },
+      "status": "infeasible",
+      "reason": null,
+      "input_sha256": "dd7edf04f04e5b039c197bfc44a95093c0e0923b82382f46e3463350985d0759",
+      "result": {
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:late-departure",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:late-departure",
+        "input_summary": {
+          "request_id": "synthetic-b03-request-baseline:b03-three-fields:late-departure",
+          "scene_id": "fixture-three-fields",
+          "revision": 7,
+          "operation": "plan_preparation"
+        },
+        "spatial_layers": [],
+        "curves": [],
+        "schedule": {
+          "artifact_ref": {
+            "artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:late-departure"
+          }
+        },
+        "preparation_tasks": [
+          {
+            "task_id": "task-field-a",
+            "field_id": "field-a",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "无按时可行路线（预计完成时刻超过截止）。"
+          },
+          {
+            "task_id": "task-field-b",
+            "field_id": "field-b",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "无按时可行路线（预计完成时刻超过截止）。"
+          },
+          {
+            "task_id": "task-field-c",
+            "field_id": "field-c",
+            "team_id": null,
+            "planned_start": null,
+            "planned_end": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "slack_s": null,
+            "status": "unscheduled",
+            "reason": "无按时可行路线（预计完成时刻超过截止）。"
+          }
+        ],
+        "metrics": {
+          "team_count": 1,
+          "completed_task_count": 0,
+          "on_time_task_count": 0,
+          "temperature_variable": "air_temperature",
+          "elevation_m": null,
+          "t_min_c": -3,
+          "threshold_c": -2.5,
+          "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。",
+          "below_threshold_duration_s": 3600,
+          "intervals": [
+            {
+              "start_at": "2026-11-25T19:00:00+08:00",
+              "end_at": "2026-11-25T20:00:00+08:00"
+            }
+          ],
+          "missing_fraction": 0.0,
+          "spatial_representativeness": "单个原始气象格点 synthetic-grid-001，原始分辨率为1000 米。"
+        },
+        "quality": {
+          "quality_status": "partial",
+          "quality_note": "包含合成输入，仅用于演示和软件核验。已计算准备任务。空间图层及曲线文件尚未生成。"
+        },
+        "solver": {
+          "solver_status": "infeasible",
+          "solver_version": "bounded-route-enumeration-1.0.0",
+          "objective_value": 0,
+          "limitations": [
+            "至多 8 项待编排任务，旅行时间取自输入矩阵。",
+            "使用给定的双向道路阻断，安排到最后一项作业为止。",
+            "已锁定任务的实际完成时刻未知，按时任务数只计本次排程。"
+          ],
+          "proof_reference": null
+        },
+        "assumptions": [
+          "synthetic：全部时间按 Asia/Shanghai 解释。",
+          "synthetic：当天无回仓要求，车辆与物资充足。",
+          "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+          "敏感性试验 late-departure，在基线上施加单项合成扰动。",
+          "班组从同一集合点出发，任务不可拆分，完成时刻等于截止时刻计入按时。",
+          "温度方法 hourly-step-1.0.0，采用逐小时阶梯值和严格小于阈值。",
+          "输入气温的高程处理记录为 synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。。计算直接使用输入温度。"
+        ],
+        "sources": [
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:00:00+08:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "single_change_sensitivity_trial",
+            "version": "b03-sensitivity-1.0.1",
+            "retrieved_at": "2026-11-29T05:02:57+00:00"
+          },
+          {
+            "data_kind": "synthetic",
+            "processing_type": "synthetic_fixture_copy",
+            "version": "0.1.0",
+            "retrieved_at": "2026-11-25T17:05:00+08:00"
+          }
+        ],
+        "missing_reasons": {
+          "elevation_m": "输入未提供气温变量的测量高度，格点海拔单列于原气象数据。",
+          "proof_reference": "本次结果未提供最优性证明。",
+          "task-field-a.planned_start": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-a.planned_end": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-a.slack_s": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-b.planned_start": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-b.planned_end": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-b.slack_s": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-c.planned_start": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-c.planned_end": "无按时可行路线（预计完成时刻超过截止）。",
+          "task-field-c.slack_s": "无按时可行路线（预计完成时刻超过截止）。"
+        },
+        "data_kind": "synthetic"
+      },
+      "input": {
+        "scene": {
+          "schema_version": "0.1",
+          "scene_id": "fixture-three-fields",
+          "revision": 7,
+          "parent_revision": 1,
+          "aoi": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  119.99,
+                  29.99
+                ],
+                [
+                  120.01,
+                  29.99
+                ],
+                [
+                  120.01,
+                  30.01
+                ],
+                [
+                  119.99,
+                  30.01
+                ],
+                [
+                  119.99,
+                  29.99
+                ]
+              ]
+            ]
+          },
+          "time_window": {
+            "start_at": "2026-11-25T18:00:00+08:00",
+            "end_at": "2026-11-25T20:00:00+08:00"
+          },
+          "field_refs": [
+            {
+              "field_id": "field-a"
+            },
+            {
+              "field_id": "field-b"
+            },
+            {
+              "field_id": "field-c"
+            }
+          ],
+          "data_sources": [
+            {
+              "source_id": "synthetic-scene-source-001",
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:00:00+08:00"
+            },
+            {
+              "source_id": "b03:b03-three-fields:late-departure",
+              "data_kind": "synthetic",
+              "processing_type": "single_change_sensitivity_trial",
+              "version": "b03-sensitivity-1.0.1",
+              "retrieved_at": "2026-11-29T05:02:57+00:00"
+            }
+          ],
+          "constraints": {
+            "team_count": 1,
+            "departure_time": "2026-11-25T20:00:00+08:00",
+            "depot": {
+              "depot_id": "O"
+            },
+            "travel_time_source": "synthetic_matrix",
+            "duration_source": "synthetic_fixture",
+            "task_durations_s": {
+              "field-a": 1200,
+              "field-b": 2400,
+              "field-c": 1800
+            },
+            "task_deadlines": {
+              "field-a": "2026-11-25T19:00:00+08:00",
+              "field-b": "2026-11-25T19:30:00+08:00",
+              "field-c": "2026-11-25T19:00:00+08:00"
+            },
+            "travel_time_matrix_s": {
+              "O": {
+                "O": 0,
+                "A": 600,
+                "B": 600,
+                "C": 1500
+              },
+              "A": {
+                "O": 600,
+                "A": 0,
+                "B": 600,
+                "C": 1200
+              },
+              "B": {
+                "O": 600,
+                "A": 600,
+                "B": 0,
+                "C": 1200
+              },
+              "C": {
+                "O": 1500,
+                "A": 1200,
+                "B": 1200,
+                "C": 0
+              }
+            },
+            "blocked_edges": [],
+            "completed_tasks": [],
+            "material_capacity": null,
+            "priority_rule": "max_on_time_tasks",
+            "constraint_provenance": {
+              "team_count": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "departure_time": {
+                "source_id": "b03:b03-three-fields:late-departure",
+                "is_demo_assumption": true
+              },
+              "depot": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "duration_source": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_durations_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "task_deadlines": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "travel_time_matrix_s": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "blocked_edges": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "completed_tasks": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "material_capacity": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              },
+              "priority_rule": {
+                "source_id": "synthetic-scene-source-001",
+                "is_demo_assumption": true
+              }
+            }
+          },
+          "assumptions": [
+            "synthetic：全部时间按 Asia/Shanghai 解释。",
+            "synthetic：当天无回仓要求，车辆与物资充足。",
+            "synthetic：任务不可拆分，每队每次只能服务一个田块。",
+            "敏感性试验 late-departure，在基线上施加单项合成扰动。"
+          ],
+          "data_kind": "synthetic"
+        },
+        "field_nodes": {
+          "field-a": "A",
+          "field-b": "B",
+          "field-c": "C"
+        },
+        "request_id": "synthetic-b03-request-baseline:b03-three-fields:late-departure",
+        "run_id": "synthetic-b03-run-baseline:b03-three-fields:late-departure",
+        "result_id": "synthetic-b03-result-baseline:b03-three-fields:late-departure",
+        "schedule_artifact_id": "synthetic-b03-schedule-baseline:b03-three-fields:late-departure",
+        "weather_series": {
+          "series_id": "synthetic-grid-point-001",
+          "native_grid_id": "synthetic-grid-001",
+          "native_grid_location": {
+            "type": "Point",
+            "coordinates": [
+              120.0,
+              30.0
+            ]
+          },
+          "native_grid_resolution_m": 1000,
+          "provider": "synthetic-fixture-provider",
+          "dataset": "synthetic-temperature-grid",
+          "dataset_version": "0.1.0",
+          "source_url": "https://example.invalid/datasets/synthetic-temperature-grid",
+          "license_ref": "https://example.invalid/licenses/synthetic-only",
+          "retrieved_at": "2026-11-25T17:05:00+08:00",
+          "issued_at": "2026-11-25T17:00:00+08:00",
+          "available_at": null,
+          "valid_times": [
+            "2026-11-25T18:00:00+08:00",
+            "2026-11-25T19:00:00+08:00"
+          ],
+          "native_grid_elevation_m": null,
+          "target_elevation_m": null,
+          "elevation_processing": "synthetic：服务端与本项目均未做高程处理或降尺度，直接使用夹具格点值。",
+          "missing_fraction": 0,
+          "method_version": "synthetic-method-0.1",
+          "temperature_variable": "air_temperature",
+          "temperatures": [
+            {
+              "valid_at": "2026-11-25T18:00:00+08:00",
+              "temperature_c": -2.5
+            },
+            {
+              "valid_at": "2026-11-25T19:00:00+08:00",
+              "temperature_c": -3
+            }
+          ],
+          "processing_history": [
+            {
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "performed_at": "2026-11-25T17:05:00+08:00",
+              "description": "synthetic：复制固定夹具，不进行插值、积分或重复降尺度。"
+            }
+          ],
+          "sources": [
+            {
+              "data_kind": "synthetic",
+              "processing_type": "synthetic_fixture_copy",
+              "version": "0.1.0",
+              "retrieved_at": "2026-11-25T17:05:00+08:00"
+            }
+          ],
+          "missing_reasons": {
+            "available_at": "synthetic 原始服务不提供可用时间，按 07 L34 保留 null。",
+            "native_grid_elevation_m": "synthetic 原始服务不提供格点高程，按 07 L34 保留 null。",
+            "target_elevation_m": "synthetic 夹具未指定目标高程，按 07 L34 保留 null。"
+          },
+          "data_kind": "synthetic"
+        },
+        "threshold_c": -2.5,
+        "threshold_source": "synthetic：仅用于 B02/B03 手算气温试验。"
+      },
+      "comparison": {
+        "metric_deltas": {
+          "on_time_task_count": -2,
+          "t_min_c": 0,
+          "below_threshold_duration_s": 0
+        },
+        "missing_reasons": {},
+        "retained_on_time": [],
+        "new_on_time": [],
+        "lost_on_time": [
+          "field-a",
+          "field-b"
+        ],
+        "unscheduled": [
+          "field-a",
+          "field-b",
+          "field-c"
+        ],
+        "tasks": [
+          {
+            "field_id": "field-a",
+            "baseline_status": "scheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": "2026-11-25T18:30:00+08:00",
+            "trial_planned_end": null,
+            "baseline_slack_s": 1800,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 1200 秒，按截止完成。",
+            "trial_reason": "无按时可行路线（预计完成时刻超过截止）。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          },
+          {
+            "field_id": "field-b",
+            "baseline_status": "scheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": "2026-11-25T19:20:00+08:00",
+            "trial_planned_end": null,
+            "baseline_slack_s": 600,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:30:00+08:00",
+            "baseline_reason": "转场 600 秒，服务 2400 秒，按截止完成。",
+            "trial_reason": "无按时可行路线（预计完成时刻超过截止）。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          },
+          {
+            "field_id": "field-c",
+            "baseline_status": "unscheduled",
+            "trial_status": "unscheduled",
+            "baseline_planned_end": null,
+            "trial_planned_end": null,
+            "baseline_slack_s": null,
+            "trial_slack_s": null,
+            "slack_delta_s": null,
+            "deadline": "2026-11-25T19:00:00+08:00",
+            "baseline_reason": "该田块存在按时路线，当前队伍和截止条件下未选入本次安排。",
+            "trial_reason": "无按时可行路线（预计完成时刻超过截止）。",
+            "missing_reasons": {
+              "slack_delta_s": "基线或试验任务的余量缺失。"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
