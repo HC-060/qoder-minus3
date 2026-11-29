@@ -1,0 +1,363 @@
+{
+  "scene": {
+    "schema_version": "0.1",
+    "scene_id": "b02-yudong-replay-20240122",
+    "revision": 1,
+    "parent_revision": null,
+    "aoi": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            114.47,
+            34.635
+          ],
+          [
+            114.51,
+            34.635
+          ],
+          [
+            114.51,
+            34.665
+          ],
+          [
+            114.47,
+            34.665
+          ],
+          [
+            114.47,
+            34.635
+          ]
+        ]
+      ]
+    },
+    "time_window": {
+      "start_at": "2024-01-22T00:00:00Z",
+      "end_at": "2024-01-23T00:00:00Z"
+    },
+    "field_refs": [
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34880"
+      },
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34883"
+      },
+      {
+        "field_id": "ftw-s2-2024:50SKD_0_0-34886"
+      }
+    ],
+    "data_sources": [
+      {
+        "source_id": "ftw-2e-2024-utm50",
+        "data_kind": "remote_sensing_inference",
+        "processing_type": "subset_of_predicted_field_boundaries",
+        "version": "ftw-2e-2024-utm50:f7c82dcb31c5b6b4582f473193bd01388416f0107ced54b67fda1b898e7b98b2",
+        "retrieved_at": "2026-11-29T04:41:16Z"
+      },
+      {
+        "source_id": "b01-yudong-era5-land-1",
+        "data_kind": "reanalysis",
+        "processing_type": "fetch_historical_grid_series",
+        "version": "Open-Meteo archive API v1, era5_land",
+        "retrieved_at": "2026-11-29T04:41:24Z"
+      },
+      {
+        "source_id": "b02-yudong-demo-constraints-v1",
+        "data_kind": "synthetic",
+        "processing_type": "synthetic_b02_fixture_replay",
+        "version": "0.1.0",
+        "retrieved_at": "2026-11-25T17:00:00+08:00"
+      }
+    ],
+    "constraints": {
+      "team_count": 1,
+      "departure_time": "2024-01-22T18:00:00+08:00",
+      "depot": {
+        "depot_id": "O"
+      },
+      "travel_time_source": "synthetic_matrix",
+      "duration_source": "synthetic_fixture",
+      "task_durations_s": {
+        "ftw-s2-2024:50SKD_0_0-34880": 1200,
+        "ftw-s2-2024:50SKD_0_0-34883": 2400,
+        "ftw-s2-2024:50SKD_0_0-34886": 1800
+      },
+      "task_deadlines": {
+        "ftw-s2-2024:50SKD_0_0-34880": "2024-01-22T19:00:00+08:00",
+        "ftw-s2-2024:50SKD_0_0-34883": "2024-01-22T19:30:00+08:00",
+        "ftw-s2-2024:50SKD_0_0-34886": "2024-01-22T19:00:00+08:00"
+      },
+      "travel_time_matrix_s": {
+        "O": {
+          "O": 0,
+          "A": 600,
+          "B": 600,
+          "C": 1500
+        },
+        "A": {
+          "O": 600,
+          "A": 0,
+          "B": 600,
+          "C": 1200
+        },
+        "B": {
+          "O": 600,
+          "A": 600,
+          "B": 0,
+          "C": 1200
+        },
+        "C": {
+          "O": 1500,
+          "A": 1200,
+          "B": 1200,
+          "C": 0
+        }
+      },
+      "blocked_edges": [],
+      "completed_tasks": [],
+      "material_capacity": null,
+      "priority_rule": "max_on_time_tasks",
+      "constraint_provenance": {
+        "team_count": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "departure_time": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "depot": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "travel_time_source": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "duration_source": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "task_durations_s": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "task_deadlines": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "travel_time_matrix_s": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "blocked_edges": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "completed_tasks": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "material_capacity": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        },
+        "priority_rule": {
+          "source_id": "b02-yudong-demo-constraints-v1",
+          "is_demo_assumption": true
+        }
+      }
+    },
+    "assumptions": [
+      "B01 豫东的三个 FTW 图斑来自遥感推断。图斑的作物和生育阶段按原始数据保留为未知。",
+      "沿用 B01 按样区中心请求的 ERA5-Land 2 m 气温。三个图斑共享该格点的 24 小时历史回放序列。田块与格点的正式匹配待验证。",
+      "排程使用 B02 合成夹具的一支班组、合成集合点、三项工时和旅行矩阵。出发与截止时刻移至历史回放日，采用北京时间。",
+      "气温阈值 −2.5°C 沿用 B02 软件核验示例，作为演示假设。"
+    ]
+  },
+  "field_nodes": {
+    "ftw-s2-2024:50SKD_0_0-34880": "A",
+    "ftw-s2-2024:50SKD_0_0-34883": "B",
+    "ftw-s2-2024:50SKD_0_0-34886": "C"
+  },
+  "request_id": "b02-yudong-replay-20240122-request",
+  "run_id": "b02-yudong-replay-20240122-run",
+  "result_id": "b02-yudong-replay-20240122-result",
+  "schedule_artifact_id": "b02-yudong-replay-20240122-schedule",
+  "weather_series": {
+    "series_id": "b01-era5-land-yudong-20240122",
+    "native_grid_id": null,
+    "native_grid_location": {
+      "type": "Point",
+      "coordinates": [
+        114.5,
+        34.700005
+      ]
+    },
+    "native_grid_resolution_m": 11000,
+    "provider": "Open-Meteo / Copernicus Climate Change Service / ECMWF",
+    "dataset": "ERA5-Land",
+    "dataset_version": null,
+    "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=34.65&longitude=114.49&start_date=2024-01-22&end_date=2024-01-22&hourly=temperature_2m&models=era5_land&elevation=nan&timezone=GMT&cell_selection=nearest",
+    "license_ref": "https://creativecommons.org/licenses/by/4.0/",
+    "retrieved_at": "2026-11-29T04:41:24Z",
+    "issued_at": null,
+    "available_at": null,
+    "valid_times": [
+      "2024-01-22T00:00:00Z",
+      "2024-01-22T01:00:00Z",
+      "2024-01-22T02:00:00Z",
+      "2024-01-22T03:00:00Z",
+      "2024-01-22T04:00:00Z",
+      "2024-01-22T05:00:00Z",
+      "2024-01-22T06:00:00Z",
+      "2024-01-22T07:00:00Z",
+      "2024-01-22T08:00:00Z",
+      "2024-01-22T09:00:00Z",
+      "2024-01-22T10:00:00Z",
+      "2024-01-22T11:00:00Z",
+      "2024-01-22T12:00:00Z",
+      "2024-01-22T13:00:00Z",
+      "2024-01-22T14:00:00Z",
+      "2024-01-22T15:00:00Z",
+      "2024-01-22T16:00:00Z",
+      "2024-01-22T17:00:00Z",
+      "2024-01-22T18:00:00Z",
+      "2024-01-22T19:00:00Z",
+      "2024-01-22T20:00:00Z",
+      "2024-01-22T21:00:00Z",
+      "2024-01-22T22:00:00Z",
+      "2024-01-22T23:00:00Z"
+    ],
+    "native_grid_elevation_m": 68.0,
+    "target_elevation_m": null,
+    "elevation_processing": "elevation=nan disables Open-Meteo statistical downscaling.",
+    "missing_fraction": 0.0,
+    "method_version": "b01-era5-land-hourly-utc-1.0.0",
+    "temperature_variable": "temperature_2m",
+    "temperatures": [
+      {
+        "valid_at": "2024-01-22T00:00:00Z",
+        "temperature_c": -7.3
+      },
+      {
+        "valid_at": "2024-01-22T01:00:00Z",
+        "temperature_c": -6.2
+      },
+      {
+        "valid_at": "2024-01-22T02:00:00Z",
+        "temperature_c": -4.8
+      },
+      {
+        "valid_at": "2024-01-22T03:00:00Z",
+        "temperature_c": -3.7
+      },
+      {
+        "valid_at": "2024-01-22T04:00:00Z",
+        "temperature_c": -2.8
+      },
+      {
+        "valid_at": "2024-01-22T05:00:00Z",
+        "temperature_c": -2.1
+      },
+      {
+        "valid_at": "2024-01-22T06:00:00Z",
+        "temperature_c": -1.8
+      },
+      {
+        "valid_at": "2024-01-22T07:00:00Z",
+        "temperature_c": -1.9
+      },
+      {
+        "valid_at": "2024-01-22T08:00:00Z",
+        "temperature_c": -2.2
+      },
+      {
+        "valid_at": "2024-01-22T09:00:00Z",
+        "temperature_c": -2.9
+      },
+      {
+        "valid_at": "2024-01-22T10:00:00Z",
+        "temperature_c": -4.2
+      },
+      {
+        "valid_at": "2024-01-22T11:00:00Z",
+        "temperature_c": -5.2
+      },
+      {
+        "valid_at": "2024-01-22T12:00:00Z",
+        "temperature_c": -6.0
+      },
+      {
+        "valid_at": "2024-01-22T13:00:00Z",
+        "temperature_c": -6.3
+      },
+      {
+        "valid_at": "2024-01-22T14:00:00Z",
+        "temperature_c": -5.9
+      },
+      {
+        "valid_at": "2024-01-22T15:00:00Z",
+        "temperature_c": -6.2
+      },
+      {
+        "valid_at": "2024-01-22T16:00:00Z",
+        "temperature_c": -7.0
+      },
+      {
+        "valid_at": "2024-01-22T17:00:00Z",
+        "temperature_c": -7.2
+      },
+      {
+        "valid_at": "2024-01-22T18:00:00Z",
+        "temperature_c": -7.6
+      },
+      {
+        "valid_at": "2024-01-22T19:00:00Z",
+        "temperature_c": -8.0
+      },
+      {
+        "valid_at": "2024-01-22T20:00:00Z",
+        "temperature_c": -8.0
+      },
+      {
+        "valid_at": "2024-01-22T21:00:00Z",
+        "temperature_c": -8.1
+      },
+      {
+        "valid_at": "2024-01-22T22:00:00Z",
+        "temperature_c": -8.1
+      },
+      {
+        "valid_at": "2024-01-22T23:00:00Z",
+        "temperature_c": -8.1
+      }
+    ],
+    "processing_history": [
+      {
+        "processing_type": "map_archive_hours_to_iso_utc",
+        "version": "b01-era5-land-hourly-utc-1.0.0",
+        "performed_at": "2026-11-29T04:41:24Z",
+        "description": "UTC hourly timestamps made explicit; Celsius values preserved."
+      }
+    ],
+    "sources": [
+      {
+        "data_kind": "reanalysis",
+        "processing_type": "fetch_historical_grid_series",
+        "version": "Open-Meteo archive API v1, era5_land",
+        "retrieved_at": "2026-11-29T04:41:24Z"
+      }
+    ],
+    "missing_reasons": {
+      "native_grid_id": "接口返回中心坐标，未公开稳定的格点 ID。",
+      "dataset_version": "请求锁定 ERA5-Land，接口未公开上游具体修订号。",
+      "issued_at": "历史再分析接口未公开有效时刻的首次发布时间。",
+      "available_at": "接口未公开各小时的首次可用时间。",
+      "target_elevation_m": "请求禁用降尺度，未指定地块目标高程。"
+    },
+    "data_kind": "reanalysis"
+  },
+  "threshold_c": -2.5,
+  "threshold_source": "synthetic · B02《低温暴露与排程》命令行示例的 −2.5°C 演示阈值。"
+}
