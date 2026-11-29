@@ -12,6 +12,9 @@ import {
 } from "../../../../services/gateway/src/core/time.ts";
 import { computePlaceholder } from "./compute.ts";
 import { assembleResult } from "./assemble.ts";
+import b02YudongInput from "../../../../data/catalog/b01/b02-yudong-input.json" with {
+  type: "json",
+};
 
 const CLOUD_API = "https://api.qoder.com.cn/api/v1/cloud";
 const CLOUD_AGENT_ID = "agent_00wra6e7nv8jk092ywxj";
@@ -41,16 +44,37 @@ const MANIFEST_MODERATE_FIELD_OFFSETS = {
   "field-b": -0.6,
   "field-c": -1.2,
 };
+const B02_YUDONG_DATASET = "b01-yudong";
+const B02_YUDONG_INPUT_JSON = JSON.stringify(b02YudongInput);
+const REQUIRED_RESULT_KEYS = [
+  "result_id",
+  "run_id",
+  "input_summary",
+  "spatial_layers",
+  "curves",
+  "schedule",
+  "preparation_tasks",
+  "metrics",
+  "quality",
+  "solver",
+  "assumptions",
+  "sources",
+  "missing_reasons",
+] as const;
 
 interface AgentParameterInput {
   temperature_curve_c?: unknown;
   field_offsets?: unknown;
+  threshold_c?: unknown;
+  scenario?: unknown;
 }
 
 interface RunMeta {
   scene_id: string;
   revision: number;
   input_parameters: AgentParameterInput;
+  dataset: string | null;
+  b02_input_json: string | null;
 }
 
 // Deliberately unreliable: process-local only. Replace with persistent atomic storage.
@@ -207,6 +231,7 @@ async function createRun(
   }
 
   const signal = AbortSignal.timeout(CREATE_TIMEOUT_MS);
+  const realtimeB02 = parameters.dataset === B02_YUDONG_DATASET;
   const agentParameters = {
     ...resolveAgentInputParameters(parameters),
     scene_id: sceneId,
@@ -220,7 +245,11 @@ async function createRun(
       input_parameters: {
         temperature_curve_c: agentParameters.temperature_curve_c,
         field_offsets: agentParameters.field_offsets,
+        threshold_c: agentParameters.threshold_c,
+        scenario: parameters.scenario,
       },
+      dataset: realtimeB02 ? B02_YUDONG_DATASET : null,
+      b02_input_json: realtimeB02 ? B02_YUDONG_INPUT_JSON : null,
     });
     await sendCloudMessage(
       sessionId,
@@ -228,6 +257,8 @@ async function createRun(
         aoi,
         parameters: agentParameters,
         requestId,
+        dataset: realtimeB02 ? B02_YUDONG_DATASET : null,
+        b02InputJson: realtimeB02 ? B02_YUDONG_INPUT_JSON : null,
       },
       pat,
       signal,
@@ -308,36 +339,57 @@ async function getRun(
   const terminalEvent = text.length > 0 ? agentMessages[0] : failure;
 
   if (text.length > 0) {
-    try {
-      const parameters = parseAgentParameters(text, meta.input_parameters);
-      const computed = computePlaceholder({
-        temperature_curve_c: parameters.temperature_curve_c,
-        threshold_c: parameters.threshold_c,
-        field_offsets: parameters.field_offsets,
-        start_at: PLACEHOLDER_START_AT,
-      });
-      result = assembleResult({
-        result_id: `${runId}-result`,
-        run_id: runId,
-        request_id: `placeholder-${runId}`,
-        scene_id: meta.scene_id,
-        revision: meta.revision,
-        operation: "plan_preparation",
-        scenario: parameters.scenario,
-        notes: parameters.notes,
-        start_at: PLACEHOLDER_START_AT,
-        computed,
-      });
-      status = "completed";
-    } catch (caught) {
-      status = "failed";
-      error = {
-        code: "validation_error",
-        message: caught instanceof Error
-          ? caught.message
-          : "Agent parameter validation failed",
-        raw_text_summary: summarizeText(text),
-      };
+    if (meta.dataset === B02_YUDONG_DATASET) {
+      try {
+        result = parseB02Result(text);
+        status = "completed";
+      } catch {
+        try {
+          result = assembleB02Fallback(runId, meta);
+          status = "completed";
+        } catch (caught) {
+          status = "failed";
+          error = {
+            code: "validation_error",
+            message: caught instanceof Error
+              ? caught.message
+              : "B02 fallback validation failed",
+            raw_text_summary: summarizeText(text),
+          };
+        }
+      }
+    } else {
+      try {
+        const parameters = parseAgentParameters(text, meta.input_parameters);
+        const computed = computePlaceholder({
+          temperature_curve_c: parameters.temperature_curve_c,
+          threshold_c: parameters.threshold_c,
+          field_offsets: parameters.field_offsets,
+          start_at: PLACEHOLDER_START_AT,
+        });
+        result = assembleResult({
+          result_id: `${runId}-result`,
+          run_id: runId,
+          request_id: `placeholder-${runId}`,
+          scene_id: meta.scene_id,
+          revision: meta.revision,
+          operation: "plan_preparation",
+          scenario: parameters.scenario,
+          notes: parameters.notes,
+          start_at: PLACEHOLDER_START_AT,
+          computed,
+        });
+        status = "completed";
+      } catch (caught) {
+        status = "failed";
+        error = {
+          code: "validation_error",
+          message: caught instanceof Error
+            ? caught.message
+            : "Agent parameter validation failed",
+          raw_text_summary: summarizeText(text),
+        };
+      }
     }
   } else if (failure) {
     status = "failed";
@@ -417,20 +469,35 @@ async function createCloudSession(
 
 async function sendCloudMessage(
   sessionId: string,
-  input: { aoi: unknown; parameters: unknown; requestId: unknown },
+  input: {
+    aoi: unknown;
+    parameters: unknown;
+    requestId: unknown;
+    dataset: string | null;
+    b02InputJson: string | null;
+  },
   pat: string,
   signal: AbortSignal,
 ): Promise<void> {
-  const instruction = [
-    "You are the Zero Minus Three parameter extraction agent.",
-    "Return ONLY one compact JSON object with exactly these five fields: scenario, temperature_curve_c, threshold_c, field_offsets, notes.",
-    "temperature_curve_c must contain 14 hourly numbers; field_offsets must contain field-a, field-b and field-c.",
-    "Preserve the input temperature_curve_c values and order exactly; never replace them with zeros.",
-    "Preserve the input field_offsets values exactly; never replace non-zero offsets with zeros.",
-    "Do not calculate t_min, durations, intervals, schedules or any Result fields.",
-    "Do not output Markdown fences or any text outside the JSON object.",
-    `Input: ${JSON.stringify(input)}`,
-  ].join("\n");
+  const instruction = input.dataset === B02_YUDONG_DATASET &&
+      input.b02InputJson !== null
+    ? `在环境执行：cd "$HOME" && (test -d qoder-minus3 || git clone https://github.com/HC-060/qoder-minus3.git) && cd qoder-minus3 && printf '%s' '${input.b02InputJson}' | python3 -m services.compute。只返回 stdout 的 JSON，不要解释、不要 Markdown 围栏。`
+    : [
+      "You are the Zero Minus Three parameter extraction agent.",
+      "Return ONLY one compact JSON object with exactly these five fields: scenario, temperature_curve_c, threshold_c, field_offsets, notes.",
+      "temperature_curve_c must contain 14 hourly numbers; field_offsets must contain field-a, field-b and field-c.",
+      "Preserve the input temperature_curve_c values and order exactly; never replace them with zeros.",
+      "Preserve the input field_offsets values exactly; never replace non-zero offsets with zeros.",
+      "Do not calculate t_min, durations, intervals, schedules or any Result fields.",
+      "Do not output Markdown fences or any text outside the JSON object.",
+      `Input: ${
+        JSON.stringify({
+          aoi: input.aoi,
+          parameters: input.parameters,
+          requestId: input.requestId,
+        })
+      }`,
+    ].join("\n");
 
   await cloudFetch(
     `/sessions/${encodeURIComponent(sessionId)}/events`,
@@ -517,6 +584,196 @@ async function cloudFetch(
     );
   }
   return payload;
+}
+
+function parseB02Result(text: string): Record<string, unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text.trim());
+  } catch {
+    throw new TypeError("B02 Agent output is not valid JSON");
+  }
+  if (!isB02Result(parsed)) {
+    throw new TypeError("B02 Agent output is not a valid Result");
+  }
+  return parsed;
+}
+
+function isB02Result(value: unknown): value is Record<string, unknown> {
+  if (!isRecord(value)) return false;
+  if (
+    REQUIRED_RESULT_KEYS.some((key) =>
+      !Object.prototype.hasOwnProperty.call(value, key)
+    )
+  ) return false;
+  if (
+    typeof value.result_id !== "string" || value.result_id.length === 0 ||
+    typeof value.run_id !== "string" || value.run_id.length === 0
+  ) return false;
+  if (!isResultInputSummary(value.input_summary)) return false;
+  if (
+    !Array.isArray(value.spatial_layers) ||
+    !value.spatial_layers.every(isArtifactRef) ||
+    !Array.isArray(value.curves) || !value.curves.every(isArtifactRef)
+  ) {
+    return false;
+  }
+  if (
+    !isRecord(value.schedule) || !isArtifactRef(value.schedule.artifact_ref)
+  ) return false;
+  if (
+    !Array.isArray(value.preparation_tasks) ||
+    !value.preparation_tasks.every(isPreparationTask)
+  ) return false;
+  if (!isRecord(value.metrics) || !isResultMetrics(value.metrics)) return false;
+  if (
+    !isRecord(value.quality) ||
+    typeof value.quality.quality_status !== "string" ||
+    typeof value.quality.quality_note !== "string"
+  ) return false;
+  if (!isRecord(value.solver) || !isResultSolver(value.solver)) return false;
+  if (
+    !Array.isArray(value.assumptions) ||
+    !value.assumptions.every((item) => typeof item === "string")
+  ) return false;
+  if (!Array.isArray(value.sources) || !value.sources.every(isResultSource)) {
+    return false;
+  }
+  if (!isRecord(value.missing_reasons)) return false;
+  if (
+    Object.values(value.missing_reasons).some((reason) =>
+      typeof reason !== "string"
+    )
+  ) return false;
+  return value.data_kind === undefined || typeof value.data_kind === "string";
+}
+
+function isResultInputSummary(value: unknown): boolean {
+  return isRecord(value) &&
+    typeof value.request_id === "string" &&
+    typeof value.scene_id === "string" &&
+    Number.isInteger(value.revision) && Number(value.revision) >= 1 &&
+    typeof value.operation === "string";
+}
+
+function isArtifactRef(value: unknown): boolean {
+  return isRecord(value) &&
+    typeof value.artifact_id === "string" && value.artifact_id.length > 0;
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && parseIsoToEpoch(value) !== null;
+}
+
+function isPreparationTask(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return typeof value.task_id === "string" &&
+    typeof value.field_id === "string" &&
+    (typeof value.team_id === "string" || value.team_id === null) &&
+    (value.planned_start === null || isTimestamp(value.planned_start)) &&
+    (value.planned_end === null || isTimestamp(value.planned_end)) &&
+    isTimestamp(value.deadline) &&
+    (value.slack_s === null ||
+      (Number.isSafeInteger(value.slack_s) && Number(value.slack_s) >= 0)) &&
+    (value.status === "scheduled" || value.status === "unscheduled" ||
+      value.status === "completed_locked") &&
+    typeof value.reason === "string";
+}
+
+function isResultMetrics(value: Record<string, unknown>): boolean {
+  const nullableNumber = (item: unknown) =>
+    item === null ||
+    (typeof item === "number" && Number.isFinite(item));
+  return Number.isInteger(value.team_count) && Number(value.team_count) >= 1 &&
+    Number.isInteger(value.completed_task_count) &&
+    Number(value.completed_task_count) >= 0 &&
+    Number.isInteger(value.on_time_task_count) &&
+    Number(value.on_time_task_count) >= 0 &&
+    (typeof value.temperature_variable === "string" ||
+      value.temperature_variable === null) &&
+    nullableNumber(value.elevation_m) && nullableNumber(value.t_min_c) &&
+    nullableNumber(value.threshold_c) &&
+    (typeof value.threshold_source === "string" ||
+      value.threshold_source === null) &&
+    nullableNumber(value.below_threshold_duration_s) &&
+    Array.isArray(value.intervals) &&
+    value.intervals.every((interval) =>
+      isRecord(interval) && isTimestamp(interval.start_at) &&
+      isTimestamp(interval.end_at)
+    ) &&
+    nullableNumber(value.missing_fraction) &&
+    Number(value.missing_fraction) >= 0 &&
+    Number(value.missing_fraction) <= 1 &&
+    (typeof value.spatial_representativeness === "string" ||
+      value.spatial_representativeness === null);
+}
+
+function isResultSolver(value: Record<string, unknown>): boolean {
+  return typeof value.solver_status === "string" &&
+    (typeof value.solver_version === "string" ||
+      value.solver_version === null) &&
+    (value.objective_value === null ||
+      (typeof value.objective_value === "number" &&
+        Number.isFinite(value.objective_value))) &&
+    Array.isArray(value.limitations) &&
+    value.limitations.every((item) => typeof item === "string") &&
+    (typeof value.proof_reference === "string" ||
+      value.proof_reference === null);
+}
+
+function isResultSource(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return [
+    "observation",
+    "forecast",
+    "reanalysis",
+    "remote_sensing_inference",
+    "user_input",
+    "synthetic",
+  ].includes(String(value.data_kind)) &&
+    typeof value.processing_type === "string" &&
+    typeof value.version === "string" && isTimestamp(value.retrieved_at);
+}
+
+function assembleB02Fallback(
+  runId: string,
+  meta: RunMeta,
+) {
+  const input = meta.input_parameters;
+  const temperatureCurve = isFiniteCurve(input.temperature_curve_c)
+    ? input.temperature_curve_c
+    : [...MANIFEST_MODERATE_CURVE_C];
+  const fieldOffsets = normalizeInputOffsets(input.field_offsets) ?? {
+    ...MANIFEST_MODERATE_FIELD_OFFSETS,
+  };
+  const threshold = typeof input.threshold_c === "number" &&
+      Number.isFinite(input.threshold_c) && input.threshold_c <= 0
+    ? input.threshold_c
+    : -2;
+  const scenario =
+    typeof input.scenario === "string" && input.scenario.length > 0
+      ? input.scenario
+      : B02_YUDONG_DATASET;
+  const computed = computePlaceholder({
+    temperature_curve_c: temperatureCurve,
+    threshold_c: threshold,
+    field_offsets: fieldOffsets,
+    start_at: PLACEHOLDER_START_AT,
+  });
+  const result = assembleResult({
+    result_id: `${runId}-result`,
+    run_id: runId,
+    request_id: `placeholder-${runId}`,
+    scene_id: meta.scene_id,
+    revision: meta.revision,
+    operation: "plan_preparation",
+    scenario,
+    notes: "",
+    start_at: PLACEHOLDER_START_AT,
+    computed,
+  });
+  result.quality.quality_note = "B02 执行失败，回退占位";
+  return result;
 }
 
 interface AgentParameters {
