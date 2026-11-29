@@ -28,6 +28,7 @@ export interface VersionEntry {
   label: string;
   origin: 'fixture' | 'user_edit' | 'goal';
   checks: ContractCheck[];
+  dataset?: DatasetId;
 }
 
 export interface ActiveRequest {
@@ -45,6 +46,7 @@ export interface SavedScene {
   name: string;
   savedAt: string;
   snapshot: VersionEntry;
+  dataset?: DatasetId;
 }
 
 export interface DemoState {
@@ -118,6 +120,8 @@ export type DemoAction =
   | { type: 'save_scene'; name: string }
   | { type: 'delete_saved'; id: string }
   | { type: 'open_saved'; id: string }
+  | { type: 'open_saved_rejected'; message: string }
+  | { type: 'session_restored'; dataset: DatasetId; loaded: LoadedDataset; persisted: PersistedSession }
   | { type: 'set_guide'; open: boolean }
   | { type: 'gateway_ack'; ack: GatewayAck }
   | { type: 'run_ack_completed'; run: Run }
@@ -126,6 +130,45 @@ export type DemoAction =
   | { type: 'switch_dataset'; dataset: DatasetId }
   | { type: 'dataset_loaded'; dataset: DatasetId; loaded: LoadedDataset }
   | { type: 'dataset_load_error'; message: string };
+
+function stateWithLoadedDataset(
+  state: DemoState,
+  dataset: DatasetId,
+  loaded: LoadedDataset,
+): DemoState {
+  const d = loaded;
+  return {
+    ...state,
+    dataset,
+    fields: d.fields,
+    weather: d.weather,
+    terrain: d.terrain,
+    loadError: null,
+    history: [{
+      scene: d.scene,
+      result: d.base.result,
+      run: d.base.run,
+      artifact: d.base.artifact,
+      label: d.base.label,
+      origin: 'fixture',
+      checks: d.base.checks,
+      dataset,
+    }],
+    currentIndex: 0,
+    selectedFieldIds: [],
+    compareBaseIndex: null,
+    playing: false,
+    timeMs: ms(d.scene.time_window.start_at),
+    activeRun: null,
+    activeRequest: null,
+    lastFailed: null,
+    staleNotice: null,
+    gatewayAck: null,
+    failNext: false,
+    fitBounds: fieldsBounds(d.fields) ?? aoiBounds(d.scene),
+    fitNonce: state.fitNonce + 1,
+  };
+}
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -199,6 +242,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         label: req.label,
         origin: req.origin,
         checks: action.checks,
+        dataset: state.dataset,
       };
       const jumped = state.currentIndex === req.baseIndex;
       // 同 revision 的重新推演（未改条件）替换当前版本条目，而不是追加重复 revision。
@@ -252,6 +296,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         name: action.name.trim() || `r${entry.scene.revision} ${entry.label}`,
         savedAt: new Date().toISOString(),
         snapshot: entry,
+        dataset: state.dataset,
       };
       return { ...state, savedScenes: [saved, ...state.savedScenes] };
     }
@@ -260,6 +305,13 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
     case 'open_saved': {
       const saved = state.savedScenes.find((s) => s.id === action.id);
       if (!saved) return state;
+      const snapshotDataset = inferSnapshotDataset(saved.snapshot) ?? saved.dataset ?? state.dataset;
+      if (snapshotDataset !== state.dataset || !isSnapshotCompatible(saved.snapshot, state.fields)) {
+        return {
+          ...state,
+          staleNotice: '无法打开已保存场景：快照与当前数据集的字段不兼容，已拒绝应用。',
+        };
+      }
       return {
         ...state,
         history: [saved.snapshot],
@@ -275,6 +327,8 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         drawerOpen: false,
       };
     }
+    case 'open_saved_rejected':
+      return { ...state, staleNotice: action.message };
     case 'set_guide':
       return { ...state, guideOpen: action.open };
     case 'gateway_ack':
@@ -301,38 +355,34 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
     }
     case 'clear_ack':
       return { ...state, gatewayAck: null };
-    case 'dataset_loaded': {
-      const d = action.loaded;
-      return {
-        ...state,
-        dataset: action.dataset,
-        fields: d.fields,
-        weather: d.weather,
-        terrain: d.terrain,
-        loadError: null,
-        history: [{
-          scene: d.scene,
-          result: d.base.result,
-          run: d.base.run,
-          artifact: d.base.artifact,
-          label: d.base.label,
-          origin: 'fixture',
-          checks: d.base.checks,
-        }],
-        currentIndex: 0,
-        selectedFieldIds: [],
-        compareBaseIndex: null,
-        playing: false,
-        timeMs: ms(d.scene.time_window.start_at),
-        activeRun: null,
-        activeRequest: null,
-        lastFailed: null,
-        staleNotice: null,
-        gatewayAck: null,
-        failNext: false,
-        fitBounds: fieldsBounds(d.fields) ?? aoiBounds(d.scene),
-        fitNonce: state.fitNonce + 1,
-      };
+    case 'dataset_loaded':
+      return stateWithLoadedDataset(state, action.dataset, action.loaded);
+    case 'session_restored': {
+      const restored = buildRestoredState(
+        state,
+        action.dataset,
+        action.loaded,
+        action.persisted,
+      );
+      if (!restored) {
+        return {
+          ...stateWithLoadedDataset(state, 'demo', {
+            scene: fixtureScene,
+            fields: demoFields,
+            weather: fixtureWeather,
+            terrain: null,
+            base: {
+              result: fixtureResult,
+              run: fixtureRun,
+              artifact: fixtureArtifact,
+              checks: baselineReport,
+              label: 'r1 基线 · C 合成夹具',
+            },
+          }),
+          loadError: '无法安全恢复本地会话：快照与数据集字段不兼容，已回退演示。',
+        };
+      }
+      return restored;
     }
     case 'dataset_load_error':
       return { ...state, loadError: action.message };
@@ -359,6 +409,7 @@ function baseInitial(): DemoState {
       label: 'r1 基线 · C 合成夹具',
       origin: 'fixture',
       checks: baselineReport,
+      dataset: 'demo',
     },
   ],
   currentIndex: 0,
@@ -392,7 +443,8 @@ function baseInitial(): DemoState {
   };
 }
 
-interface PersistedSession {
+export interface PersistedSession {
+  dataset?: DatasetId;
   history?: VersionEntry[];
   currentIndex?: number;
   selectedFieldIds?: string[];
@@ -401,37 +453,131 @@ interface PersistedSession {
   savedScenes?: SavedScene[];
 }
 
+let initialPersistedSession: PersistedSession | null = null;
+
+export function isDatasetId(value: unknown): value is DatasetId {
+  return value === 'demo' || value === 'yudong';
+}
+
+export function inferSnapshotDataset(entry: VersionEntry): DatasetId | null {
+  if (isDatasetId(entry.dataset)) return entry.dataset;
+  const sceneId = entry.scene?.scene_id?.toLowerCase() ?? '';
+  if (sceneId.includes('yudong')) return 'yudong';
+  if (sceneId === 'fixture-three-fields') return 'demo';
+  const fieldIds = [
+    ...(entry.scene?.field_refs ?? []).map((field) => field.field_id),
+    ...(entry.result?.preparation_tasks ?? []).map((task) => task.field_id),
+  ];
+  if (fieldIds.some((id) => id.startsWith('ftw-'))) return 'yudong';
+  if (fieldIds.some((id) => /^field-[abc]$/.test(id))) return 'demo';
+  return null;
+}
+
+export function isSnapshotCompatible(entry: VersionEntry, fields: Field[]): boolean {
+  const available = new Set(fields.map((field) => field.field_id));
+  const referenced = entry.scene?.field_refs?.length
+    ? entry.scene.field_refs.map((field) => field.field_id)
+    : entry.result?.preparation_tasks?.map((task) => task.field_id) ?? [];
+  if (referenced.length === 0) return false;
+  if (referenced.some((id) => !available.has(id))) return false;
+  return (entry.result?.preparation_tasks ?? []).every((task) => available.has(task.field_id));
+}
+
+function isVersionEntry(value: unknown): value is VersionEntry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as VersionEntry;
+  return Boolean(
+    entry.scene?.scene_id && entry.result?.result_id && entry.run?.run_id &&
+    entry.artifact?.artifact_id && Array.isArray(entry.checks),
+  );
+}
+
+export function parsePersistedSession(raw: string | null): PersistedSession | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as PersistedSession;
+    if (!Array.isArray(parsed.history) || parsed.history.length === 0) return null;
+    if (!parsed.history.every(isVersionEntry)) return null;
+    return {
+      dataset: isDatasetId(parsed.dataset) ? parsed.dataset : undefined,
+      history: parsed.history,
+      currentIndex: parsed.currentIndex,
+      selectedFieldIds: Array.isArray(parsed.selectedFieldIds)
+        ? parsed.selectedFieldIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      timeMs: parsed.timeMs,
+      compareBaseIndex: parsed.compareBaseIndex,
+      savedScenes: Array.isArray(parsed.savedScenes)
+        ? parsed.savedScenes.filter((saved) => saved && isVersionEntry(saved.snapshot))
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function resolvePersistedDataset(session: PersistedSession): DatasetId | null {
+  if (isDatasetId(session.dataset)) return session.dataset;
+  const index = Math.min(
+    Math.max(0, Number(session.currentIndex) || 0),
+    (session.history?.length ?? 1) - 1,
+  );
+  const current = session.history?.[index] ?? session.history?.[0];
+  return current ? inferSnapshotDataset(current) : null;
+}
+
+export function buildRestoredState(
+  base: DemoState,
+  dataset: DatasetId,
+  loaded: LoadedDataset,
+  session: PersistedSession,
+): DemoState | null {
+  const history = session.history ?? [];
+  if (
+    history.length === 0 ||
+    history.some((entry) =>
+      (inferSnapshotDataset(entry) ?? dataset) !== dataset ||
+      !isSnapshotCompatible(entry, loaded.fields)
+    )
+  ) {
+    return null;
+  }
+  const loadedState = stateWithLoadedDataset(base, dataset, loaded);
+  const index = Math.min(Math.max(0, Number(session.currentIndex) || 0), history.length - 1);
+  const available = new Set(loaded.fields.map((field) => field.field_id));
+  return {
+    ...loadedState,
+    history: history.map((entry) => ({
+      ...entry,
+      dataset: inferSnapshotDataset(entry) ?? dataset,
+    })),
+    currentIndex: index,
+    selectedFieldIds: (session.selectedFieldIds ?? []).filter((id) => available.has(id)),
+    timeMs: typeof session.timeMs === 'number' && Number.isFinite(session.timeMs)
+      ? session.timeMs
+      : loadedState.timeMs,
+    compareBaseIndex:
+      typeof session.compareBaseIndex === 'number' &&
+      session.compareBaseIndex >= 0 && session.compareBaseIndex < history.length
+        ? session.compareBaseIndex
+        : null,
+    savedScenes: session.savedScenes ?? [],
+  };
+}
+
 function loadInitial(): DemoState {
   const base = baseInitial();
   try {
     base.guideOpen = localStorage.getItem(GUIDE_KEY) !== '1';
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return base;
-    const p = JSON.parse(raw) as PersistedSession;
-    if (!Array.isArray(p.history) || p.history.length === 0) return base;
-    const valid = p.history.every(
-      (e) => e && e.scene && e.scene.scene_id && e.result && e.result.result_id && e.run && e.run.run_id && e.artifact && e.artifact.artifact_id && Array.isArray(e.checks),
-    );
-    if (!valid) return base;
-    const idx = Math.min(Math.max(0, Number(p.currentIndex) || 0), p.history.length - 1);
-    const savedScenes = Array.isArray(p.savedScenes)
-      ? p.savedScenes.filter((s) => s && s.snapshot && s.snapshot.scene && s.snapshot.scene.scene_id)
-      : [];
-    return {
-      ...base,
-      history: p.history,
-      currentIndex: idx,
-      selectedFieldIds: Array.isArray(p.selectedFieldIds) ? p.selectedFieldIds.filter((x) => typeof x === 'string') : [],
-      timeMs: typeof p.timeMs === 'number' && Number.isFinite(p.timeMs) ? p.timeMs : base.timeMs,
-      compareBaseIndex:
-        typeof p.compareBaseIndex === 'number' && p.compareBaseIndex >= 0 && p.compareBaseIndex < p.history.length
-          ? p.compareBaseIndex
-          : null,
-      savedScenes,
-    };
+    initialPersistedSession = parsePersistedSession(raw);
+    if (raw && !initialPersistedSession) {
+      base.loadError = '本地会话无法解析，已安全回退演示。';
+    }
   } catch {
-    return base;
+    base.loadError = '本地会话不可读取，已安全回退演示。';
   }
+  return base;
 }
 
 const initialState: DemoState = loadInitial();
@@ -453,6 +599,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const counterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const switchDatasetBusyRef = useRef(false);
+  const datasetLoadTokenRef = useRef(0);
+  const restoringRef = useRef(true);
+  const restoreStartedRef = useRef<Promise<void> | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const launch = useCallback(
     (request: ActiveRequest, baseResult: Result) => {
@@ -487,9 +638,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    if (!restoreStartedRef.current) {
+      restoreStartedRef.current = (async () => {
+        const persisted = initialPersistedSession;
+        if (!persisted) return;
+        const dataset = resolvePersistedDataset(persisted);
+        if (!dataset) {
+          dispatch({
+            type: 'dataset_load_error',
+            message: '无法判断本地会话的数据集，已安全回退演示。',
+          });
+          return;
+        }
+        try {
+          const loaded = await loadDataset(dataset);
+          dispatch({ type: 'session_restored', dataset, loaded, persisted });
+        } catch (error) {
+          dispatch({
+            type: 'dataset_load_error',
+            message: `本地会话恢复失败，已安全回退演示：${String((error as Error)?.message ?? error)}`,
+          });
+        }
+      })();
+    }
+    let active = true;
+    void restoreStartedRef.current.finally(() => {
+      if (active) restoringRef.current = false;
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const id = window.setTimeout(() => {
+      if (restoringRef.current) return;
       try {
         const payload: PersistedSession = {
+          dataset: state.dataset,
           history: state.history,
           currentIndex: state.currentIndex,
           selectedFieldIds: state.selectedFieldIds,
@@ -503,7 +687,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }, 250);
     return () => window.clearTimeout(id);
-  }, [state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
+  }, [state.dataset, state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
 
   useEffect(() => {
     try {
@@ -551,17 +735,87 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const switchDataset = useCallback(
     (id: DatasetId) => {
-      if (id === state.dataset) return;
+      if (id === stateRef.current.dataset) return;
+      const token = ++datasetLoadTokenRef.current;
       switchDatasetBusyRef.current = true;
       loadDataset(id)
-        .then((loaded) => dispatch({ type: 'dataset_loaded', dataset: id, loaded }))
-        .catch((e: unknown) => dispatch({ type: 'dataset_load_error', message: String((e as Error)?.message ?? e) }))
+        .then((loaded) => {
+          if (token === datasetLoadTokenRef.current) {
+            dispatch({ type: 'dataset_loaded', dataset: id, loaded });
+          }
+        })
+        .catch((e: unknown) => {
+          if (token === datasetLoadTokenRef.current) {
+            dispatch({ type: 'dataset_load_error', message: String((e as Error)?.message ?? e) });
+          }
+        })
         .finally(() => {
-          switchDatasetBusyRef.current = false;
+          if (token === datasetLoadTokenRef.current) switchDatasetBusyRef.current = false;
         });
     },
-    [state.dataset],
+    [],
   );
+
+  const openSaved = useCallback((id: string) => {
+    const saved = stateRef.current.savedScenes.find((scene) => scene.id === id);
+    if (!saved) {
+      dispatch({ type: 'open_saved_rejected', message: '已保存场景不存在，未打开。' });
+      return;
+    }
+    const dataset = inferSnapshotDataset(saved.snapshot) ?? saved.dataset;
+    if (!dataset) {
+      dispatch({
+        type: 'open_saved_rejected',
+        message: '无法判断已保存场景属于杭州还是豫东，已拒绝打开。',
+      });
+      return;
+    }
+    if (dataset === stateRef.current.dataset) {
+      if (!isSnapshotCompatible(saved.snapshot, stateRef.current.fields)) {
+        dispatch({
+          type: 'open_saved_rejected',
+          message: '已保存场景与当前字段不兼容，已拒绝打开。',
+        });
+      } else {
+        dispatch({ type: 'open_saved', id });
+      }
+      return;
+    }
+    const token = ++datasetLoadTokenRef.current;
+    switchDatasetBusyRef.current = true;
+    loadDataset(dataset)
+      .then((loaded) => {
+        if (token !== datasetLoadTokenRef.current) return;
+        if (!isSnapshotCompatible(saved.snapshot, loaded.fields)) {
+          dispatch({
+            type: 'open_saved_rejected',
+            message: '已保存场景与目标数据集字段不兼容，已拒绝打开。',
+          });
+          return;
+        }
+        dispatch({ type: 'dataset_loaded', dataset, loaded });
+        dispatch({ type: 'open_saved', id });
+      })
+      .catch((error: unknown) => {
+        if (token === datasetLoadTokenRef.current) {
+          dispatch({
+            type: 'open_saved_rejected',
+            message: `打开已保存场景失败，当前会话未改变：${String((error as Error)?.message ?? error)}`,
+          });
+        }
+      })
+      .finally(() => {
+        if (token === datasetLoadTokenRef.current) switchDatasetBusyRef.current = false;
+      });
+  }, []);
+
+  const safeDispatch = useCallback<React.Dispatch<DemoAction>>((action) => {
+    if (action.type === 'open_saved') {
+      openSaved(action.id);
+      return;
+    }
+    dispatch(action);
+  }, [openSaved]);
 
   const value = useMemo<StoreValue>(() => {
     const current = state.history[state.currentIndex];
@@ -569,8 +823,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state.compareBaseIndex !== null && state.compareBaseIndex !== state.currentIndex
         ? state.history[state.compareBaseIndex]
         : null;
-    return { state, dispatch, current, compareBase, submit, retry, switchDataset };
-  }, [state, submit, retry, switchDataset]);
+    return { state, dispatch: safeDispatch, current, compareBase, submit, retry, switchDataset };
+  }, [state, submit, retry, switchDataset, safeDispatch]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

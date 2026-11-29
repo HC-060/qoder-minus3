@@ -1,5 +1,6 @@
 // 地图派生数据：田块状态、路线、队伍位置。全部由契约对象确定性推导，不引入新数值。
 import type { FeatureCollection, Feature, LineString } from 'geojson';
+import type { Map as MLMap } from 'maplibre-gl';
 import type { Field, Result, PreparationTask, WeatherSeries, Position, Scene } from '../contracts/types';
 import { fieldCentroid, DEPOT_COORD, NODE_BY_FIELD, ms } from '../demo/demoData';
 
@@ -24,6 +25,16 @@ export const STATE_COLOR: Record<FieldState, string> = {
   locked: '#009E73',
   unknown: '#BDBDBD',
 };
+
+export const WEBGL_UNAVAILABLE_MESSAGE = 'WebGL 不可用：地图初始化失败。页面框架与任务面板仍可使用。';
+
+export function tryInitializeMap(create: () => MLMap): { map: MLMap | null; error: string | null } {
+  try {
+    return { map: create(), error: null };
+  } catch {
+    return { map: null, error: WEBGL_UNAVAILABLE_MESSAGE };
+  }
+}
 
 export function taskStateAt(task: PreparationTask | undefined, timeMs: number): FieldState {
   if (!task) return 'unknown';
@@ -134,9 +145,14 @@ export function teamPositions(result: Result, fields: Field[], scene: Scene, tim
   const departMs = ms(scene.constraints.departure_time);
   const out: TeamPosition[] = [];
   for (const [teamId, tasks] of teamTasks(result)) {
-    const centroids = tasks.map((t) => fieldCentroid(byId.get(t.field_id)!));
-    const starts = tasks.map((t) => ms(t.planned_start!));
-    const ends = tasks.map((t) => ms(t.planned_end!));
+    const locatedTasks = tasks.flatMap((task) => {
+      const field = byId.get(task.field_id);
+      return field ? [{ task, centroid: fieldCentroid(field) }] : [];
+    });
+    if (locatedTasks.length === 0) continue;
+    const centroids = locatedTasks.map((item) => item.centroid);
+    const starts = locatedTasks.map((item) => ms(item.task.planned_start!));
+    const ends = locatedTasks.map((item) => ms(item.task.planned_end!));
     let pos: Position = DEPOT_COORD;
     let phase = '待出发';
     if (timeMs >= departMs && timeMs < starts[0]) {
@@ -145,7 +161,7 @@ export function teamPositions(result: Result, fields: Field[], scene: Scene, tim
       phase = '转场';
     } else if (timeMs >= starts[0]) {
       let i = 0;
-      while (i < tasks.length - 1 && timeMs >= ends[i]) i += 1;
+      while (i < locatedTasks.length - 1 && timeMs >= ends[i]) i += 1;
       if (timeMs < ends[i]) {
         if (timeMs < starts[i]) {
           const from = i === 0 ? DEPOT_COORD : centroids[i - 1];
@@ -157,7 +173,7 @@ export function teamPositions(result: Result, fields: Field[], scene: Scene, tim
           phase = '作业中';
         }
       } else {
-        pos = centroids[tasks.length - 1];
+        pos = centroids[locatedTasks.length - 1];
         phase = '已完成';
       }
     }

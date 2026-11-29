@@ -7,7 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useStore } from '../state/store';
 import { DEMO_CENTER, DEPOT_COORD, fieldCentroid } from '../demo/demoData';
 import { datasetCenter } from '../demo/datasets';
-import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, blockedEdgesFC, EMPTY_FC, STATE_LABEL } from './mapUtils';
+import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, blockedEdgesFC, EMPTY_FC, STATE_LABEL, tryInitializeMap, WEBGL_UNAVAILABLE_MESSAGE } from './mapUtils';
 
 const NATIONAL_CENTER: [number, number] = [106.5, 34.5];
 
@@ -66,6 +66,7 @@ export function MapView() {
   const [zoom, setZoom] = useState(3.4);
   const [outsideNotice, setOutsideNotice] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const fieldMarkersRef = useRef(new Map<string, Marker>());
   const teamMarkersRef = useRef(new Map<string, Marker>());
   const staticMarkersRef = useRef<{ demo?: Marker; depot?: Marker; grid?: Marker }>({});
@@ -73,17 +74,25 @@ export function MapView() {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const map = new MLMap({
-      container: containerRef.current,
-      style: baseStyle,
-      center: NATIONAL_CENTER,
-      zoom: 3.4,
-      minZoom: 2.5,
-      maxZoom: 18,
-      maxPitch: 0,
-      attributionControl: false,
+    const initialized = tryInitializeMap(() => {
+      const map = new MLMap({
+        container: containerRef.current!,
+        style: baseStyle,
+        center: NATIONAL_CENTER,
+        zoom: 3.4,
+        minZoom: 2.5,
+        maxZoom: 18,
+        maxPitch: 0,
+        attributionControl: false,
+      });
+      map.boxZoom.disable();
+      return map;
     });
-    map.boxZoom.disable();
+    if (!initialized.map) {
+      setMapError(initialized.error ?? WEBGL_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    const map = initialized.map;
     mapRef.current = map;
     if (import.meta.env.DEV) {
       (window as unknown as { __minus3map?: MLMap }).__minus3map = map;
@@ -457,6 +466,9 @@ export function MapView() {
 
   return (
     <div className="map-wrap" ref={containerRef}>
+      {mapError && (
+        <div className="map-notice" role="alert">{mapError}</div>
+      )}
       {tilesFailed && (
         <div className="map-notice" role="status">
           底图瓦片不可用（网络受限）：显示示意经纬网与演示田块，交互不受影响。
