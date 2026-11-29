@@ -246,7 +246,7 @@ export function ResearchDrawer() {
               checked={state.failNext}
               onChange={(e) => dispatch({ type: 'set_fail_next', on: e.target.checked })}
             />
-            模拟下一次请求失败（验证失败路径与旧结果保留）
+            模拟下一次云端结果异常（验证 ajv 拒绝、旧结果保留、validation_error 提示）
           </label>
           <p className="demo-note">
             过期保护：连续提交两次请求，先发出的返回会被丢弃（状态条提示），不覆盖最新结果。

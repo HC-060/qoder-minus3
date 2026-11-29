@@ -50,14 +50,12 @@ export function StatusBanner() {
       {state.gatewayAck && (
         <details className="run-status ack">
           <summary>
-            云端验收回执 <span className="mono">{state.gatewayAck.runId}</span>
-            <span className="keep-old">地图保留旧结果（回执不是温度推演）</span>
+            云端推演结果 <span className="mono">{state.gatewayAck.runId}</span>
           </summary>
           <div className="ack-body">
             <div className="demo-note">
               运行时 {state.gatewayAck.executionEnvironment?.runtime ?? 'qoder-cloud-agents'} ·{' '}
-              {state.gatewayAck.executionEnvironment?.version ?? 'api-v1'}。此文本由云端 Agent 返回，当前为链路验收哨兵，
-              真计算（GW-AGENT-001）后结构会变。
+              {state.gatewayAck.executionEnvironment?.version ?? 'api-v1'}；已通过契约校验后落地。
             </div>
             {state.gatewayAck.parseError ? (
               <pre className="ack-pre">{state.gatewayAck.text || '（空）'}</pre>

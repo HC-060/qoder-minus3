@@ -114,6 +114,7 @@ export type DemoAction =
   | { type: 'set_guide'; open: boolean }
   | { type: 'gateway_ack'; ack: GatewayAck }
   | { type: 'run_ack_completed'; run: Run }
+  | { type: 'run_mismatch'; run: Run; detail: string }
   | { type: 'clear_ack' };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
@@ -198,6 +199,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         activeRun: null,
         activeRequest: null,
         compareBaseIndex: jumped ? req.baseIndex : state.compareBaseIndex,
+        gatewayAck: null,
         staleNotice: jumped
           ? null
           : `新版本 r${req.scene.revision} 已保存；你当前查看 r${state.history[state.currentIndex].scene.revision}，可在版本链跳转。`,
@@ -267,6 +269,21 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         return state;
       }
       return { ...state, activeRun: action.run, activeRequest: null, staleNotice: null };
+    case 'run_mismatch': {
+      // scene_id/revision 不符：丢弃，不覆盖当前场景（history 不变）。
+      if (!state.activeRequest || action.run.request_id !== state.activeRequest.requestId) return state;
+      return {
+        ...state,
+        activeRun: {
+          ...action.run,
+          status: 'failed',
+          ended_at: new Date().toISOString(),
+          error: { code: 'scene_mismatch', message: `云端结果场景不一致（${action.detail}），已丢弃，当前场景未覆盖。` },
+        },
+        activeRequest: null,
+        lastFailed: state.activeRequest,
+      };
+    }
     case 'clear_ack':
       return { ...state, gatewayAck: null };
   }
@@ -360,23 +377,6 @@ function loadInitial(): DemoState {
 
 const initialState: DemoState = loadInitial();
 
-function makeCompletedRun(scene: Scene, requestId: string, runId: string, env?: { runtime: string; version: string }): Run {
-  return {
-    run_id: runId,
-    request_id: requestId,
-    scene_id: scene.scene_id,
-    revision: scene.revision,
-    operation: 'plan_preparation',
-    status: 'completed',
-    started_at: null,
-    ended_at: new Date().toISOString(),
-    execution_environment: env ?? { runtime: 'qoder-cloud-agents', version: 'api-v1' },
-    error: null,
-    missing_reasons: { started_at: 'Cloud Agents 不提供事件时间戳。', ended_at: '回执到达时由前端记录；云端未提供。' },
-    data_kind: 'synthetic',
-  };
-}
-
 interface StoreValue {
   state: DemoState;
   dispatch: React.Dispatch<DemoAction>;
@@ -406,15 +406,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (state.runSource === 'remote') {
         void startRemoteRun({
           scene,
-          baseResultId: baseResult.result_id,
           requestId,
           signal: controller.signal,
+          simulateBadResult: state.failNext,
           onProgress,
-          onAck: (ack) => {
-            dispatch({ type: 'gateway_ack', ack });
-            // 回执不是排程结果：不追加历史、不替换地图；仅把在途 run 收束。
-            dispatch({ type: 'run_ack_completed', run: makeCompletedRun(scene, requestId, ack.runId, ack.executionEnvironment) });
-          },
+          onCompleted,
+          onMismatch: (run, detail) => dispatch({ type: 'run_mismatch', run, detail }),
           onFailed,
         });
       } else {

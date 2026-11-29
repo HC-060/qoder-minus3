@@ -129,7 +129,8 @@ export interface RunResponse {
   execution_environment?: { runtime: string; version: string };
   error?: { code?: string; message?: string } | null;
   missing_reasons?: Record<string, string>;
-  result?: { result_id?: string; text?: string } | null;
+  // 2026-11-28 更新：completed 时为完整 Result（13 字段）；仍兼容旧回执（{result_id, text}），由 runService 归一化判定。
+  result?: unknown;
 }
 
 export async function gatewayCreateRun(scene: Scene, requestId: string, signal?: AbortSignal): Promise<CreateRunResponse> {

@@ -1,38 +1,44 @@
-// 真实链路驱动（C 网关 2026-11-28）：create_run → 轮询 get_run → 三态。
-// 重要：当前 result.text 是"验收回执"，不是温度/排程推演结果——
-//   因此云端成功不替换地图结果，旧结果与地图保持，回执作为独立状态展示（gatewayAck）。
-//   待 C 的 GW-AGENT-001 换成真计算后，再改这里把结果落到 Result。
-// 状态机、过期保护（request_id 比对在 store reducer）、失败降级沿用原逻辑。
-import type { Scene, Run } from '../contracts/types';
+// 真实链路驱动（C 网关）：create_run → 轮询 get_run → 完整 Result。
+// 顺序（真人 2026-11-28 要求）：
+//   1) 拿到 result 先 ajv 校验，通过才交给 UI 更新任务表/指标/曲线/研究抽屉；
+//   2) scene_id 或 revision 对不上 → 丢弃，不覆盖当前场景；
+//   3) 校验失败 → 保留旧结果，状态条 validation_error，不白屏（保留原文展示回执）。
+import type { Scene, Result, Run, Artifact } from '../contracts/types';
+import type { ContractCheck } from '../contracts/fixtures';
+import { checkObject } from '../contracts/fixtures';
 import { gatewayCreateRun, gatewayGetRun, GatewayError } from './client';
 import type { RunResponse } from './client';
-import type { GatewayAck } from '../state/store';
 
 export interface RemoteRunOptions {
   scene: Scene;
-  baseResultId: string | null;
   requestId: string;
   signal: AbortSignal;
   pollIntervalMs?: number;
   timeoutMs?: number;
+  /** 演示用：故意破坏 Result 以验证「校验失败保留旧结果」路径（研究抽屉的演示开关）。 */
+  simulateBadResult?: boolean;
   onProgress: (run: Run) => void;
-  onAck: (ack: GatewayAck) => void;
+  onCompleted: (run: Run, result: Result, artifact: Artifact, checks: ContractCheck[]) => void;
+  onMismatch: (run: Run, detail: string) => void;
   onFailed: (run: Run) => void;
 }
 
-const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
-
-// 失败 code → 可操作说明（C 文档 §五）
 const ERROR_HINT: Record<string, string> = {
-  invalid_session: '会话校验未通过（三个会话头缺失/格式错/过期）。已尝试重建会话，请重试。',
+  validation_error: '云端结果未通过契约校验，旧结果已保留。',
+  stale_revision: '场景版本已过期，请刷新场景后重新发起。',
+  run_not_found: '任务不存在，已清理本地任务状态。',
   rate_limited: '体验次数已用完（该会话 1 次 / 全局 20 次），请稍后再试。',
+  quota_exceeded: '云端额度已熔断，暂不可用。',
+  cloud_error: '云端执行失败，旧结果已保留，可重试。',
+  internal: '网关内部错误，请稍后重试。',
+  invalid_session: '会话校验未通过；已重建会话，请重试。',
   invalid_aoi: '分析范围不是合法 GeoJSON Polygon。',
   invalid_action: '端点 action 参数有误。',
   circuit_open: '云端熔断中，暂不可用。',
   missing_pat: '服务端凭据缺失——请联系 C。',
   invalid_cloud_response: 'Cloud Agents 返回异常，旧结果已保留。',
-  invalid_cloud_request: '云端请求异常，请调整参数后重试。',
   agent_failed: '云端 Agent 执行失败，旧结果已保留。',
+  scene_mismatch: '云端结果的 scene/revision 与当前场景不一致，已丢弃。',
   network: '无法连接云端网关（网络或部署不可达）。',
   bad_response: '网关返回格式异常。',
   timeout: '轮询超时，任务可能仍在后台执行。',
@@ -48,11 +54,12 @@ function failRun(base: Run, code: string, message?: string): Run {
 }
 
 function toRun(base: Run, r: RunResponse, requestId: string): Run {
+  const known = ['queued', 'fetching', 'computing', 'validating', 'completed', 'failed', 'cancelled'];
   return {
     ...base,
     run_id: r.run_id,
     request_id: requestId,
-    status: (TERMINAL.has(r.status) || ['queued', 'fetching', 'computing', 'validating'].includes(r.status) ? r.status : 'computing') as Run['status'],
+    status: (known.includes(r.status) ? r.status : 'computing') as Run['status'],
     started_at: r.started_at,
     ended_at: r.ended_at,
     execution_environment: r.execution_environment ?? base.execution_environment,
@@ -62,13 +69,66 @@ function toRun(base: Run, r: RunResponse, requestId: string): Run {
   };
 }
 
-function parseAckText(text: string): { parsed: Record<string, unknown> | null; parseError: boolean } {
-  try {
-    const v = JSON.parse(text);
-    return { parsed: v && typeof v === 'object' ? (v as Record<string, unknown>) : null, parseError: false };
-  } catch {
-    return { parsed: null, parseError: true };
+// 归一化：完整 Result 直接接受；旧回执（含 text 的字符串 JSON）尝试解析；都不行返回 null。
+function normalizeResult(raw: unknown): Result | null {
+  if (raw === null || raw === undefined) return null;
+  let candidate: unknown = raw;
+  if (typeof candidate === 'string') {
+    try {
+      candidate = JSON.parse(candidate);
+    } catch {
+      return null;
+    }
   }
+  if (candidate && typeof candidate === 'object') {
+    const obj = candidate as Record<string, unknown>;
+    if (obj.input_summary && obj.preparation_tasks && obj.result_id) return candidate as Result;
+    // 旧回执 {result_id, text}：text 里可能再包一层 Result JSON
+    if (typeof obj.text === 'string') {
+      try {
+        const inner = JSON.parse(obj.text);
+        if (inner && inner.input_summary && inner.preparation_tasks && inner.result_id) return inner as Result;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+// Run 校验：真实网关的 Cloud Agents 不提供事件时间戳（started_at/ended_at 恒 null + missing_reasons），
+// 与契约「completed 必须有时间」冲突。此处按如实口径校验：除时间条件外全走 schema；
+// 时间 null 时要求 missing_reasons 明确给出原因，否则判失败（不伪造时间）。
+function checkRunLenient(run: Run): ContractCheck {
+  const strict = checkObject('run', { ...run, started_at: run.started_at ?? '1970-01-01T00:00:00Z', ended_at: run.ended_at ?? '1970-01-01T00:00:00Z' }, 'temp');
+  if (!strict.ok) return { name: 'Run', ok: false, detail: strict.detail };
+  const miss = run.missing_reasons ?? {};
+  const problems: string[] = [];
+  if (run.status === 'completed') {
+    if (run.started_at === null && !miss.started_at) problems.push('started_at 为 null 但缺少原因');
+    if (run.ended_at === null && !miss.ended_at) problems.push('ended_at 为 null 但缺少原因');
+  }
+  return problems.length === 0
+    ? { name: 'Run（completed，网关时间戳缺失已注明）', ok: true, detail: '通过 schema（时间条件按 missing_reasons 特例）' }
+    : { name: 'Run', ok: false, detail: problems.join('；') };
+}
+
+function artifactRefFrom(result: Result, run: Run): Artifact {  return {
+    artifact_id: result.schedule.artifact_ref.artifact_id,
+    purpose: 'preparation_schedule',
+    format: 'application/json',
+    controlled_read_url: `https://minus3-app-rnbqqpcb1da.qoder.zone/functions/v1/app?action=get_artifact&artifact_id=${encodeURIComponent(result.schedule.artifact_ref.artifact_id)}`,
+    byte_count: null,
+    checksum: { algorithm: 'sha256', value: null },
+    source_run_id: run.run_id,
+    valid_until: null,
+    missing_reasons: {
+      byte_count: '网关不内嵌 artifact；按受控读取地址按需获取。',
+      checksum_value: '未拉取受控文件，未计算校验摘要。',
+      valid_until: '网关未返回 artifact 有效期。',
+    },
+    data_kind: 'synthetic',
+  };
 }
 
 export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
@@ -102,25 +162,42 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
       const resp = await gatewayGetRun(run.run_id, signal);
       run = toRun(base, resp, requestId);
       opts.onProgress(run);
+
       if (resp.status === 'failed') {
         const code = String(resp.error?.code ?? 'agent_failed');
         opts.onFailed(failRun({ ...run, status: 'computing' }, code, resp.error?.message));
         return;
       }
-      if (resp.status === 'completed') {
-        const text = resp.result?.text ?? '';
-        const { parsed, parseError } = parseAckText(text);
-        opts.onAck({
-          runId: run.run_id,
-          status: 'completed',
-          text,
-          parsed,
-          parseError,
-          missingReasons: resp.missing_reasons ?? {},
-          executionEnvironment: resp.execution_environment,
-        });
+      if (resp.status !== 'completed') continue;
+
+      const result = normalizeResult(resp.result);
+      if (!result) {
+        opts.onFailed(failRun({ ...run, status: 'computing' }, 'validation_error', '云端未返回完整 Result（可能仍是验收回执）。旧结果已保留。'));
         return;
       }
+      if (opts.simulateBadResult) {
+        delete (result as unknown as Record<string, unknown>).result_id;
+      }
+      // 2) 场景一致性：scene_id / revision 必须与当前提交一致，否则丢弃。
+      const sum = result.input_summary;
+      if (sum?.scene_id !== scene.scene_id || sum?.revision !== scene.revision) {
+        opts.onMismatch(run, `返回 ${sum?.scene_id ?? '?'} · r${sum?.revision ?? '?'}，当前 ${scene.scene_id} · r${scene.revision}`);
+        return;
+      }
+      // 1) ajv 校验：scene / result / run 全通过才落地。
+      const checks: ContractCheck[] = [
+        checkObject('scene', scene, `r${scene.revision} Scene`),
+        checkObject('result', result, `r${scene.revision} Result`),
+        checkRunLenient(run),
+      ];
+      const failed = checks.filter((c) => !c.ok);
+      if (failed.length > 0) {
+        // 3) 校验失败：保留旧结果（reducer 不改 history），状态条 validation_error。
+        opts.onFailed(failRun({ ...run, status: 'computing' }, 'validation_error', `契约校验未通过：${failed.map((c) => `${c.name}: ${c.detail}`).join(' | ')}`));
+        return;
+      }
+      opts.onCompleted(run, result, artifactRefFrom(result, run), checks);
+      return;
     }
     opts.onFailed(failRun({ ...run, status: 'computing' }, 'timeout'));
   } catch (e) {
