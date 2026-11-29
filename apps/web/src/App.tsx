@@ -28,6 +28,7 @@ export default function App() {
   const [legendOpen, setLegendOpen] = useState(false);
   const [sceneOpen, setSceneOpen] = useState(false);
   const runState = state.activeRun?.status ?? current.run.status;
+  const yudongHasResult = current.result.input_summary.operation !== 'data_package_preview';
   return (
     <div className="app">
       <header className="topbar">
@@ -42,7 +43,7 @@ export default function App() {
           <span className="sc-seg sc-scene">{current.scene.scene_id}</span>
           <span className="sc-seg sc-rev">r{current.scene.revision}</span>
           <span className="sc-seg sc-run"><i className={`run-dot run-${runState}`} />{RUN_LABEL[runState] ?? runState}</span>
-          <span className="sc-seg sc-demo"><i className="demo-dot" />{state.dataset === 'yudong' ? '真实数据（ERA5-Land / FTW）· B02 计算' : `合成演示 · ${state.runSource === 'remote' ? '实时云端' : '本地推算'} · 占位计算`}</span>
+          <span className="sc-seg sc-demo"><i className="demo-dot" />{state.dataset === 'yudong' ? (yudongHasResult ? '真实数据（ERA5-Land / FTW）· B02 计算' : '真实数据（ERA5-Land / FTW）· 结果待接入') : `合成演示 · ${state.runSource === 'remote' ? '实时云端' : '本地推算'} · 占位计算`}</span>
         </div>
         <nav className="seg" aria-label="视图切换">
           <button type="button" className="seg-btn" aria-label="杭州示范区（合成演示）" aria-pressed={state.dataset === 'demo'} onClick={() => switchDataset('demo')}><IconLayers /><span className="btn-label">杭州</span></button>

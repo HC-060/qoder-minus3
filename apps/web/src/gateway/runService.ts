@@ -155,7 +155,7 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
   let run: Run = base;
 
   try {
-    const dataset: 'b01-yudong' | 'fixture' = scene.scene_id === 'b01-yudong' ? 'b01-yudong' : 'fixture';
+    const dataset: 'b01-yudong' | 'fixture' = scene.scene_id === 'fixture-three-fields' ? 'fixture' : 'b01-yudong';
     const created = await gatewayCreateRun(scene, requestId, dataset, signal);
     run = { ...base, run_id: created.run_id, status: 'fetching' };
     opts.onProgress(run);

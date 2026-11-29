@@ -1,13 +1,13 @@
 {
   "meta": {
-    "dataset": "b01-yudong",
+    "dataset": "b02-yudong-replay-20240122",
     "generated_at": "2026-11-29",
     "source": "data/catalog/b01/yudong.json",
-    "note": "result 为 null，等待 b02-yudong-result.json"
+    "note": "result 见 b02-yudong-result.json（B02 真实计算）"
   },
   "scene": {
     "schema_version": "0.1",
-    "scene_id": "b01-yudong",
+    "scene_id": "b02-yudong-replay-20240122",
     "revision": 1,
     "parent_revision": null,
     "aoi": {

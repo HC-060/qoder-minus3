@@ -50,11 +50,14 @@ async function yudongBaseline(bundle: SceneBundle): Promise<LoadedDataset['base'
 
   if (!result) {
     try {
-      const b02 = await fetchJson<{ result?: Result; run?: Run; artifact?: Artifact }>('/scenes/b02-yudong-result.json');
-      if (b02?.result) {
-        result = b02.result;
-        run = b02.run ?? null;
-        artifact = b02.artifact ?? null;
+      // B02 结果文件顶层即 Result（或包在 {result} 里），两者都兼容。
+      const raw = await fetchJson<Result | { result?: Result }>('/scenes/b02-yudong-result.json');
+      const candidate = (raw as { result?: Result }).result ?? (raw as Result);
+      // scene_id 必须与当前场景一致，否则不采用（避免 scene_mismatch）。
+      if (candidate && candidate.result_id && candidate.input_summary?.scene_id === bundle.scene.scene_id) {
+        result = candidate;
+        run = null;
+        artifact = null;
       }
     } catch {
       // 尚无 B02 结果：正常回落
@@ -65,7 +68,7 @@ async function yudongBaseline(bundle: SceneBundle): Promise<LoadedDataset['base'
     const runOk: Run = run ?? {
       run_id: result.run_id,
       request_id: result.input_summary?.request_id ?? 'b02',
-      scene_id: result.input_summary?.scene_id ?? 'b01-yudong',
+      scene_id: result.input_summary?.scene_id ?? 'b02-yudong-replay-20240122',
       revision: result.input_summary?.revision ?? 1,
       operation: result.input_summary?.operation ?? 'plan_preparation',
       status: 'completed',
