@@ -1,0 +1,641 @@
+{
+  "region": "chuanzhong",
+  "bounds_wgs84": [
+    104.9,
+    30.215,
+    104.94,
+    30.245
+  ],
+  "fields": {
+    "data_kind": "remote_sensing_inference",
+    "collection": "ftw-s2-2024",
+    "version": "2nd Edition, 2024",
+    "item_url": "https://data.source.coop/ftw/global-data-2e/vector/2024/utm48/utm48.json",
+    "data_url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/ftw/global-data-2e/vector/2024/zone=48/utm48.parquet",
+    "license": "CC-BY-4.0",
+    "retrieved_at": "2026-11-29T04:41:21Z",
+    "published_sha256": "2d81b721a291e4e904bc939ac19b67960d6f9db5f481898f9dc9ba585e251ee5",
+    "object_version": "5L386TTEGOrnIaN1bvfqsSgLQ3RwScrJ",
+    "etag": "\"b6126bd353f0b29484a7cc1d1e2b92bd-27\"",
+    "partition_bytes": 7211051934,
+    "partition_row_groups": 2785,
+    "partition_rows": 22809562,
+    "read_row_groups": [
+      2627,
+      2636,
+      2656
+    ],
+    "read_row_group_rows": 24576,
+    "read_row_group_metadata_bytes": 10934673,
+    "bbox_candidates": 9,
+    "bbox_missing_in_read_groups": 0,
+    "invalid_geometry_among_candidates": 0,
+    "intersecting_features": 9,
+    "excess_rows_with_duplicate_id": 0,
+    "geometry_types": {
+      "Polygon": 9
+    },
+    "fully_within_aoi": 6,
+    "fully_within_aoi_polygon": 6,
+    "null_score_intersections": 0,
+    "out_of_range_score_intersections": 0,
+    "field_samples": [
+      {
+        "field": {
+          "field_id": "ftw-s2-2024:48RVU_0_0-24022",
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  104.93875954127505,
+                  30.235588310446524
+                ],
+                [
+                  104.9384478231988,
+                  30.235475360840784
+                ],
+                [
+                  104.93834389386666,
+                  30.235475311981503
+                ],
+                [
+                  104.93826597506174,
+                  30.235430153873832
+                ],
+                [
+                  104.93811009526809,
+                  30.23540751963316
+                ],
+                [
+                  104.93795424388247,
+                  30.23533976379761
+                ],
+                [
+                  104.9379282899334,
+                  30.23529463008292
+                ],
+                [
+                  104.93772047431607,
+                  30.235226849343423
+                ],
+                [
+                  104.93761658798222,
+                  30.235159117792115
+                ],
+                [
+                  104.93761670194269,
+                  30.23497863214725
+                ],
+                [
+                  104.93777279408509,
+                  30.2346628563779
+                ],
+                [
+                  104.9378767367469,
+                  30.234640344981756
+                ],
+                [
+                  104.93800660484571,
+                  30.234708088625972
+                ],
+                [
+                  104.93816248351222,
+                  30.234730722990584
+                ],
+                [
+                  104.9383443021574,
+                  30.234821051517823
+                ],
+                [
+                  104.93857812758118,
+                  30.23484372203924
+                ],
+                [
+                  104.93870796843771,
+                  30.234956586400354
+                ],
+                [
+                  104.93886386161857,
+                  30.23495665922409
+                ],
+                [
+                  104.9390457091596,
+                  30.23500186536376
+                ],
+                [
+                  104.93909763185674,
+                  30.235069571644097
+                ],
+                [
+                  104.93907159397871,
+                  30.235159802390278
+                ],
+                [
+                  104.93907144093612,
+                  30.2354079701506
+                ],
+                [
+                  104.93901937883007,
+                  30.23556587091196
+                ],
+                [
+                  104.93894140387303,
+                  30.235610956023883
+                ],
+                [
+                  104.93875954127505,
+                  30.235588310446524
+                ]
+              ]
+            ]
+          },
+          "geometry_source": "ftw-2e-2024-utm48",
+          "area_m2": 9506.250000044965,
+          "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+          "area_crs": "EPSG:32648",
+          "sources": [
+            {
+              "source_id": "ftw-2e-2024-utm48",
+              "data_kind": "remote_sensing_inference",
+              "processing_type": "subset_of_predicted_field_boundaries",
+              "version": "ftw-2e-2024-utm48:2d81b721a291e4e904bc939ac19b67960d6f9db5f481898f9dc9ba585e251ee5",
+              "retrieved_at": "2026-11-29T04:41:21Z"
+            }
+          ],
+          "quality": {
+            "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+          },
+          "crop": "unknown",
+          "stage": "unknown",
+          "missing_reasons": {},
+          "data_kind": "remote_sensing_inference"
+        },
+        "ftw_score": 21,
+        "ftw_area_m2": 9506.25
+      },
+      {
+        "field": {
+          "field_id": "ftw-s2-2024:48RVU_0_0-24024",
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  104.93925363618678,
+                  30.234889158351645
+                ],
+                [
+                  104.93907180267006,
+                  30.234821391792856
+                ],
+                [
+                  104.93891592365026,
+                  30.23479875850973
+                ],
+                [
+                  104.93886398725971,
+                  30.234753612862225
+                ],
+                [
+                  104.93889002521954,
+                  30.23466338215182
+                ],
+                [
+                  104.93896799945135,
+                  30.23461829706294
+                ],
+                [
+                  104.93902004721312,
+                  30.234482957006843
+                ],
+                [
+                  104.9391500409425,
+                  30.23434765314487
+                ],
+                [
+                  104.93925413553822,
+                  30.23407697285211
+                ],
+                [
+                  104.93941011034248,
+                  30.233941680764097
+                ],
+                [
+                  104.93943614758845,
+                  30.23385144993302
+                ],
+                [
+                  104.93951413474127,
+                  30.23378380380159
+                ],
+                [
+                  104.93961806229639,
+                  30.233783851730305
+                ],
+                [
+                  104.93982583496789,
+                  30.233919311604886
+                ],
+                [
+                  104.93982560138626,
+                  30.234302843672182
+                ],
+                [
+                  104.93979953688364,
+                  30.234438195992293
+                ],
+                [
+                  104.93969549847951,
+                  30.23461863387337
+                ],
+                [
+                  104.93961752457862,
+                  30.234663719395567
+                ],
+                [
+                  104.93956547753918,
+                  30.234799059686228
+                ],
+                [
+                  104.93948747580107,
+                  30.23488926654376
+                ],
+                [
+                  104.93925363618678,
+                  30.234889158351645
+                ]
+              ]
+            ]
+          },
+          "geometry_source": "ftw-2e-2024-utm48",
+          "area_m2": 6868.749999919455,
+          "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+          "area_crs": "EPSG:32648",
+          "sources": [
+            {
+              "source_id": "ftw-2e-2024-utm48",
+              "data_kind": "remote_sensing_inference",
+              "processing_type": "subset_of_predicted_field_boundaries",
+              "version": "ftw-2e-2024-utm48:2d81b721a291e4e904bc939ac19b67960d6f9db5f481898f9dc9ba585e251ee5",
+              "retrieved_at": "2026-11-29T04:41:21Z"
+            }
+          ],
+          "quality": {
+            "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+          },
+          "crop": "unknown",
+          "stage": "unknown",
+          "missing_reasons": {},
+          "data_kind": "remote_sensing_inference"
+        },
+        "ftw_score": 17,
+        "ftw_area_m2": 6868.75
+      },
+      {
+        "field": {
+          "field_id": "ftw-s2-2024:48RVU_0_0-24025",
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  104.93863016198263,
+                  30.234730942850778
+                ],
+                [
+                  104.93850029342511,
+                  30.23466319982414
+                ],
+                [
+                  104.93829245056006,
+                  30.234640541401436
+                ],
+                [
+                  104.93813658613179,
+                  30.234595346483854
+                ],
+                [
+                  104.93798075016967,
+                  30.234505029965465
+                ],
+                [
+                  104.93798082097744,
+                  30.23439222642598
+                ],
+                [
+                  104.9380588378399,
+                  30.234279459751324
+                ],
+                [
+                  104.93818880438778,
+                  30.234189278258047
+                ],
+                [
+                  104.93831879886682,
+                  30.234053975215623
+                ],
+                [
+                  104.93837076278527,
+                  30.234053999664496
+                ],
+                [
+                  104.93850075683714,
+                  30.233918696438206
+                ],
+                [
+                  104.93860472658851,
+                  30.233851063040476
+                ],
+                [
+                  104.93881260977953,
+                  30.23380603883738
+                ],
+                [
+                  104.93896857082345,
+                  30.233693307980506
+                ],
+                [
+                  104.93912450371177,
+                  30.233625698358175
+                ],
+                [
+                  104.9392803809296,
+                  30.23364833139475
+                ],
+                [
+                  104.93928027001422,
+                  30.233828817081932
+                ],
+                [
+                  104.93917625908288,
+                  30.233964133147104
+                ],
+                [
+                  104.93907215048112,
+                  30.2342573740916
+                ],
+                [
+                  104.9389941626518,
+                  30.234325019954174
+                ],
+                [
+                  104.9389421009961,
+                  30.23448292071157
+                ],
+                [
+                  104.93889012289756,
+                  30.234505457197095
+                ],
+                [
+                  104.93881206488851,
+                  30.23468590648649
+                ],
+                [
+                  104.93876007266975,
+                  30.23473100362683
+                ],
+                [
+                  104.93863016198263,
+                  30.234730942850778
+                ]
+              ]
+            ]
+          },
+          "geometry_source": "ftw-2e-2024-utm48",
+          "area_m2": 8309.374999969004,
+          "area_method": "Planar area of the full inferred polygon in local WGS84 UTM",
+          "area_crs": "EPSG:32648",
+          "sources": [
+            {
+              "source_id": "ftw-2e-2024-utm48",
+              "data_kind": "remote_sensing_inference",
+              "processing_type": "subset_of_predicted_field_boundaries",
+              "version": "ftw-2e-2024-utm48:2d81b721a291e4e904bc939ac19b67960d6f9db5f481898f9dc9ba585e251ee5",
+              "retrieved_at": "2026-11-29T04:41:21Z"
+            }
+          ],
+          "quality": {
+            "quality_note": "遥感推断图斑，完整原始几何。作物、阶段和耕作经营边界待核实。"
+          },
+          "crop": "unknown",
+          "stage": "unknown",
+          "missing_reasons": {},
+          "data_kind": "remote_sensing_inference"
+        },
+        "ftw_score": 17,
+        "ftw_area_m2": 8309.375
+      }
+    ]
+  },
+  "terrain": {
+    "tile": "Copernicus_DSM_COG_10_N30_00_E104_00_DEM",
+    "url": "https://s3.eu-central-1.amazonaws.com/copernicus-dem-30m/Copernicus_DSM_COG_10_N30_00_E104_00_DEM/Copernicus_DSM_COG_10_N30_00_E104_00_DEM.tif",
+    "version": "GLO-30 Public, Copernicus DEM 2021 release",
+    "retrieved_at": "2026-11-29T04:41:26Z",
+    "horizontal_crs": "EPSG:4326",
+    "vertical_datum": "EGM2008",
+    "spacing_degrees": [
+      0.0002777777777777778,
+      0.0002777777777777778
+    ],
+    "nodata": null,
+    "window_columns_rows": [
+      145,
+      109
+    ],
+    "valid_cells": 15805,
+    "missing_cells": 0,
+    "min_m": 391.4578552246094,
+    "p05_m": 398.7612548828125,
+    "median_m": 421.7401428222656,
+    "p95_m": 451.2342834472656,
+    "max_m": 495.1684265136719,
+    "p95_minus_p05_m": 52.4730285644531
+  },
+  "weather": {
+    "requested_lon_lat": [
+      104.92,
+      30.23
+    ],
+    "native_grid_spacing_deg": 0.1,
+    "expected_hour_count": 24,
+    "valid_hour_count": 24,
+    "min_c": 1.7,
+    "max_c": 4.8,
+    "weather_series": {
+      "series_id": "b01-era5-land-chuanzhong-20240122",
+      "native_grid_id": null,
+      "native_grid_location": {
+        "type": "Point",
+        "coordinates": [
+          104.899994,
+          30.200005
+        ]
+      },
+      "native_grid_resolution_m": 11000,
+      "provider": "Open-Meteo / Copernicus Climate Change Service / ECMWF",
+      "dataset": "ERA5-Land",
+      "dataset_version": null,
+      "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=30.23&longitude=104.92&start_date=2024-01-22&end_date=2024-01-22&hourly=temperature_2m&models=era5_land&elevation=nan&timezone=GMT&cell_selection=nearest",
+      "license_ref": "https://creativecommons.org/licenses/by/4.0/",
+      "retrieved_at": "2026-11-29T04:41:28Z",
+      "issued_at": null,
+      "available_at": null,
+      "valid_times": [
+        "2024-01-22T00:00:00Z",
+        "2024-01-22T01:00:00Z",
+        "2024-01-22T02:00:00Z",
+        "2024-01-22T03:00:00Z",
+        "2024-01-22T04:00:00Z",
+        "2024-01-22T05:00:00Z",
+        "2024-01-22T06:00:00Z",
+        "2024-01-22T07:00:00Z",
+        "2024-01-22T08:00:00Z",
+        "2024-01-22T09:00:00Z",
+        "2024-01-22T10:00:00Z",
+        "2024-01-22T11:00:00Z",
+        "2024-01-22T12:00:00Z",
+        "2024-01-22T13:00:00Z",
+        "2024-01-22T14:00:00Z",
+        "2024-01-22T15:00:00Z",
+        "2024-01-22T16:00:00Z",
+        "2024-01-22T17:00:00Z",
+        "2024-01-22T18:00:00Z",
+        "2024-01-22T19:00:00Z",
+        "2024-01-22T20:00:00Z",
+        "2024-01-22T21:00:00Z",
+        "2024-01-22T22:00:00Z",
+        "2024-01-22T23:00:00Z"
+      ],
+      "native_grid_elevation_m": 434.0,
+      "target_elevation_m": null,
+      "elevation_processing": "elevation=nan disables Open-Meteo statistical downscaling.",
+      "missing_fraction": 0.0,
+      "method_version": "b01-era5-land-hourly-utc-1.0.0",
+      "temperature_variable": "temperature_2m",
+      "temperatures": [
+        {
+          "valid_at": "2024-01-22T00:00:00Z",
+          "temperature_c": 1.7
+        },
+        {
+          "valid_at": "2024-01-22T01:00:00Z",
+          "temperature_c": 2.0
+        },
+        {
+          "valid_at": "2024-01-22T02:00:00Z",
+          "temperature_c": 2.4
+        },
+        {
+          "valid_at": "2024-01-22T03:00:00Z",
+          "temperature_c": 2.6
+        },
+        {
+          "valid_at": "2024-01-22T04:00:00Z",
+          "temperature_c": 3.0
+        },
+        {
+          "valid_at": "2024-01-22T05:00:00Z",
+          "temperature_c": 4.2
+        },
+        {
+          "valid_at": "2024-01-22T06:00:00Z",
+          "temperature_c": 4.8
+        },
+        {
+          "valid_at": "2024-01-22T07:00:00Z",
+          "temperature_c": 4.6
+        },
+        {
+          "valid_at": "2024-01-22T08:00:00Z",
+          "temperature_c": 4.6
+        },
+        {
+          "valid_at": "2024-01-22T09:00:00Z",
+          "temperature_c": 4.5
+        },
+        {
+          "valid_at": "2024-01-22T10:00:00Z",
+          "temperature_c": 4.3
+        },
+        {
+          "valid_at": "2024-01-22T11:00:00Z",
+          "temperature_c": 4.0
+        },
+        {
+          "valid_at": "2024-01-22T12:00:00Z",
+          "temperature_c": 3.9
+        },
+        {
+          "valid_at": "2024-01-22T13:00:00Z",
+          "temperature_c": 3.9
+        },
+        {
+          "valid_at": "2024-01-22T14:00:00Z",
+          "temperature_c": 3.8
+        },
+        {
+          "valid_at": "2024-01-22T15:00:00Z",
+          "temperature_c": 3.5
+        },
+        {
+          "valid_at": "2024-01-22T16:00:00Z",
+          "temperature_c": 3.4
+        },
+        {
+          "valid_at": "2024-01-22T17:00:00Z",
+          "temperature_c": 3.0
+        },
+        {
+          "valid_at": "2024-01-22T18:00:00Z",
+          "temperature_c": 2.7
+        },
+        {
+          "valid_at": "2024-01-22T19:00:00Z",
+          "temperature_c": 3.0
+        },
+        {
+          "valid_at": "2024-01-22T20:00:00Z",
+          "temperature_c": 2.9
+        },
+        {
+          "valid_at": "2024-01-22T21:00:00Z",
+          "temperature_c": 2.8
+        },
+        {
+          "valid_at": "2024-01-22T22:00:00Z",
+          "temperature_c": 2.6
+        },
+        {
+          "valid_at": "2024-01-22T23:00:00Z",
+          "temperature_c": 2.6
+        }
+      ],
+      "processing_history": [
+        {
+          "processing_type": "map_archive_hours_to_iso_utc",
+          "version": "b01-era5-land-hourly-utc-1.0.0",
+          "performed_at": "2026-11-29T04:41:28Z",
+          "description": "UTC hourly timestamps made explicit; Celsius values preserved."
+        }
+      ],
+      "sources": [
+        {
+          "data_kind": "reanalysis",
+          "processing_type": "fetch_historical_grid_series",
+          "version": "Open-Meteo archive API v1, era5_land",
+          "retrieved_at": "2026-11-29T04:41:28Z"
+        }
+      ],
+      "missing_reasons": {
+        "native_grid_id": "接口返回中心坐标，未公开稳定的格点 ID。",
+        "dataset_version": "请求锁定 ERA5-Land，接口未公开上游具体修订号。",
+        "issued_at": "历史再分析接口未公开有效时刻的首次发布时间。",
+        "available_at": "接口未公开各小时的首次可用时间。",
+        "target_elevation_m": "请求禁用降尺度，未指定地块目标高程。"
+      },
+      "data_kind": "reanalysis"
+    }
+  }
+}
