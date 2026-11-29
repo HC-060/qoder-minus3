@@ -6,6 +6,7 @@ import type { FeatureCollection, Feature } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useStore } from '../state/store';
 import { DEMO_CENTER, DEPOT_COORD, fieldCentroid } from '../demo/demoData';
+import { datasetMeta } from '../demo/datasets';
 import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, blockedEdgesFC, EMPTY_FC, STATE_LABEL } from './mapUtils';
 
 const NATIONAL_CENTER: [number, number] = [106.5, 34.5];
@@ -90,8 +91,9 @@ export function MapView() {
     let setupDone = false;
     const setup = () => {
       if (setupDone) return;
-      setupDone = true;
-      map.addSource('graticule', { type: 'geojson', data: graticuleFC() });
+      if (!map.getStyle()) return; // 样式未就绪，交给 styledata / 轮询兜底
+      try {
+        map.addSource('graticule', { type: 'geojson', data: graticuleFC() });
       map.addLayer({
         id: 'graticule',
         type: 'line',
@@ -185,11 +187,23 @@ export function MapView() {
         source: 'blocked',
         paint: { 'line-color': '#d64545', 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 },
       });
+      setupDone = true;
       setReady(true);
+      } catch {
+        // 样式竞态（style 未完成时 addSource 抛错）：不置 done，等待 styledata/轮询兜底重试
+      }
     };
     if (map.isStyleLoaded()) setup();
     map.on('style.load', setup);
     map.on('load', setup);
+    map.on('styledata', setup);
+    // 兜底：极端时序（对象 style 在监听注册前完成 / 瓦片挂起）下轮询重试，确保 setup 必然执行。
+    let tries = 0;
+    const retry = window.setInterval(() => {
+      tries += 1;
+      if (tries > 40 || setupDone) { window.clearInterval(retry); return; }
+      if (map.getStyle()) setup();
+    }, 200);
     map.on('zoom', () => setZoom(map.getZoom()));
     map.on('error', (e) => {
       if ((e as { sourceId?: string }).sourceId === 'basemap') setTilesFailed(true);
@@ -220,28 +234,33 @@ export function MapView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 静态标记：示范区入口、集合点 O、气象格点
+  // 静态标记：示范区入口（仅合成场景）、集合点 O（仅合成场景）、气象格点（两场景均真实/示例）
   useEffect(() => {
     if (!ready || !mapRef.current) return;
     const map = mapRef.current;
-    const demoEl = document.createElement('button');
-    demoEl.className = 'demo-marker';
-    demoEl.type = 'button';
-    demoEl.textContent = '示范区（合成）▶';
-    demoEl.addEventListener('click', () => dispatch({ type: 'fly_to_demo' }));
-    const demo = new Marker({ element: demoEl }).setLngLat(DEMO_CENTER).addTo(map);
-    const depotEl = document.createElement('div');
-    depotEl.className = 'depot-marker';
-    depotEl.textContent = 'O 集合点（演示）';
-    const depot = new Marker({ element: depotEl }).setLngLat(DEPOT_COORD).addTo(map);
+    const isDemo = state.dataset === 'demo';
+    let demo: Marker | undefined;
+    let depot: Marker | undefined;
+    if (isDemo) {
+      const demoEl = document.createElement('button');
+      demoEl.className = 'demo-marker';
+      demoEl.type = 'button';
+      demoEl.textContent = '示范区（合成）▶';
+      demoEl.addEventListener('click', () => dispatch({ type: 'fly_to_demo' }));
+      demo = new Marker({ element: demoEl }).setLngLat(DEMO_CENTER).addTo(map);
+      const depotEl = document.createElement('div');
+      depotEl.className = 'depot-marker';
+      depotEl.textContent = 'O 集合点（演示）';
+      depot = new Marker({ element: depotEl }).setLngLat(DEPOT_COORD).addTo(map);
+    }
     const gridEl = document.createElement('div');
     gridEl.className = 'grid-marker';
-    gridEl.textContent = '气象格点 1km（合成）';
+    gridEl.textContent = `气象格点 ${state.weather.native_grid_resolution_m ?? '?'} m（${state.weather.data_kind ?? ''}）`;
     const grid = new Marker({ element: gridEl }).setLngLat(state.weather.native_grid_location.coordinates).addTo(map);
     staticMarkersRef.current = { demo, depot, grid };
-    return () => { demo.remove(); depot.remove(); grid.remove(); staticMarkersRef.current = {}; };
+    return () => { demo?.remove(); depot?.remove(); grid.remove(); staticMarkersRef.current = {}; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, state.dataset, state.weather]);
 
   useEffect(() => {
     const { demo, depot, grid } = staticMarkersRef.current;
@@ -353,8 +372,9 @@ export function MapView() {
   // 示范区飞行
   useEffect(() => {
     if (!ready || !mapRef.current || state.flyToDemoNonce === 0) return;
-    mapRef.current.flyTo({ center: DEMO_CENTER, zoom: 14.2, duration: 1800 });
-  }, [state.flyToDemoNonce, ready]);
+    const meta = datasetMeta(state.dataset);
+    mapRef.current.flyTo({ center: meta.center, zoom: meta.zoom, duration: 1800 });
+  }, [state.flyToDemoNonce, ready, state.dataset]);
 
   useEffect(() => {
     if (!ready || !mapRef.current || state.flyNationalNonce === 0) return;

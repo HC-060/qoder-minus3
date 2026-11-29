@@ -12,6 +12,8 @@ import {
   baselineReport,
 } from '../contracts/fixtures';
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
+import { yudongBaseline, yudongFields, yudongWeather, datasetMeta } from '../demo/datasets';
+import type { DatasetId } from '../demo/datasets';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
 import { RUN_SOURCE } from '../gateway/config';
@@ -72,6 +74,7 @@ export interface DemoState {
   guideOpen: boolean;
   runSource: RunSource;
   gatewayAck: GatewayAck | null;
+  dataset: DatasetId;
 }
 
 export interface GatewayAck {
@@ -115,7 +118,8 @@ export type DemoAction =
   | { type: 'gateway_ack'; ack: GatewayAck }
   | { type: 'run_ack_completed'; run: Run }
   | { type: 'run_mismatch'; run: Run; detail: string }
-  | { type: 'clear_ack' };
+  | { type: 'clear_ack' }
+  | { type: 'switch_dataset'; dataset: DatasetId };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -286,6 +290,67 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
     }
     case 'clear_ack':
       return { ...state, gatewayAck: null };
+    case 'switch_dataset': {
+      if (action.dataset === state.dataset) return state;
+      if (action.dataset === 'yudong') {
+        const base = yudongBaseline();
+        const meta = datasetMeta('yudong');
+        return {
+          ...state,
+          dataset: 'yudong',
+          fields: yudongFields(),
+          weather: yudongWeather(),
+          history: [{
+            scene: meta.scene,
+            result: base.result,
+            run: base.run,
+            artifact: base.artifact,
+            label: 'r1 基线 · B01 豫东数据包',
+            origin: 'fixture',
+            checks: [],
+          }],
+          currentIndex: 0,
+          selectedFieldIds: [],
+          compareBaseIndex: null,
+          playing: false,
+          timeMs: ms(meta.scene.time_window.start_at),
+          activeRun: null,
+          activeRequest: null,
+          lastFailed: null,
+          staleNotice: null,
+          gatewayAck: null,
+          failNext: false,
+          flyToDemoNonce: state.flyToDemoNonce + 1,
+        };
+      }
+      return {
+        ...state,
+        dataset: 'demo',
+        fields: demoFields,
+        weather: fixtureWeather,
+        history: [{
+          scene: fixtureScene,
+          result: fixtureResult,
+          run: fixtureRun,
+          artifact: fixtureArtifact,
+          label: 'r1 基线 · C 合成夹具',
+          origin: 'fixture',
+          checks: baselineReport,
+        }],
+        currentIndex: 0,
+        selectedFieldIds: [],
+        compareBaseIndex: null,
+        playing: false,
+        timeMs: ms('2026-11-25T18:00:00+08:00'),
+        activeRun: null,
+        activeRequest: null,
+        lastFailed: null,
+        staleNotice: null,
+        gatewayAck: null,
+        failNext: false,
+        flyToDemoNonce: state.flyToDemoNonce + 1,
+      };
+    }
   }
 }
 
@@ -330,6 +395,7 @@ function baseInitial(): DemoState {
   guideOpen: true,
   runSource: RUN_SOURCE,
   gatewayAck: null,
+  dataset: 'demo',
   };
 }
 

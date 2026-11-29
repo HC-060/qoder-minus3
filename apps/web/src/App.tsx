@@ -10,7 +10,7 @@ import { Legend } from './components/Legend';
 import { StatusBanner } from './components/StatusBanner';
 import { Guide } from './components/Guide';
 import { SceneManager } from './components/SceneManager';
-import { IconSnow, IconGlobe, IconTarget, IconBox, IconPanel, IconFlask } from './components/Icons';
+import { IconSnow, IconGlobe, IconTarget, IconBox, IconPanel, IconFlask, IconLayers, IconParcel } from './components/Icons';
 
 const RUN_LABEL: Record<string, string> = {
   queued: '排队',
@@ -45,6 +45,8 @@ export default function App() {
           <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示 · {state.runSource === 'remote' ? '云端网关' : '本地推算'}</span>
         </div>
         <nav className="seg" aria-label="视图切换">
+          <button type="button" className="seg-btn" aria-label="合成演示场景" aria-pressed={state.dataset === 'demo'} onClick={() => dispatch({ type: 'switch_dataset', dataset: 'demo' })}><IconLayers /><span className="btn-label">演示</span></button>
+          <button type="button" className="seg-btn" aria-label="豫东真实数据包" aria-pressed={state.dataset === 'yudong'} onClick={() => dispatch({ type: 'switch_dataset', dataset: 'yudong' })}><IconParcel /><span className="btn-label">豫东</span></button>
           <button type="button" className="seg-btn" aria-label="全国视角" onClick={() => dispatch({ type: 'fly_national' })}><IconGlobe /><span className="btn-label">全国</span></button>
           <button type="button" className="seg-btn" aria-label="进入示范区" onClick={() => dispatch({ type: 'fly_to_demo' })}><IconTarget /><span className="btn-label">示范区</span></button>
           <button type="button" className="seg-btn" aria-label="框选田块" aria-pressed={state.boxSelectMode} onClick={() => dispatch({ type: 'set_box_mode', on: !state.boxSelectMode })}><IconBox /><span className="btn-label">框选</span></button>

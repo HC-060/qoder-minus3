@@ -5,6 +5,7 @@ import { useStore } from '../state/store';
 import { TempCurve } from './TempCurve';
 import { exportWeatherCSV, exportFieldsGeoJSON, exportNotes } from './exports';
 import { hhmmIn8, isoIn8, ms } from '../demo/demoData';
+import { yudongPackage } from '../demo/datasets';
 import type { WeatherSeries } from '../contracts/types';
 
 const WEATHER_META: { key: keyof WeatherSeries; label: string; unit?: string }[] = [
@@ -60,6 +61,31 @@ export function ResearchDrawer() {
         <button type="button" aria-label="关闭研究视图" onClick={() => dispatch({ type: 'set_drawer', open: false })}>✕</button>
       </header>
       <div className="drawer-body">
+        {state.dataset === 'yudong' && (
+          <details open>
+            <summary>豫东数据包（B01 真实公开数据）</summary>
+            <dl className="kv">
+              <dt>范围 WGS84</dt><dd className="mono">{[...yudongPackage.bounds_wgs84].join(', ')}</dd>
+              <dt>田块</dt><dd>{yudongPackage.fields.collection}（FTW 2024 第二版），遥感推断边界，非经营边界；CC-BY-4.0</dd>
+              <dt>气温</dt><dd>{yudongPackage.weather.weather_series.dataset}（reanalysis），格点间隔 {yudongPackage.weather.native_grid_spacing_deg}°，24 小时，{yudongPackage.weather.min_c ?? '?'} ~ {yudongPackage.weather.max_c ?? '?'} °C</dd>
+              <dt>地形 DEM</dt><dd>{yudongPackage.terrain.tile}（{yudongPackage.terrain.vertical_datum}）：min {yudongPackage.terrain.min_m} m / p05 {yudongPackage.terrain.p05_m} / median {yudongPackage.terrain.median_m} / p95 {yudongPackage.terrain.p95_m} / max {yudongPackage.terrain.max_m}；高差(p95−p05) {yudongPackage.terrain.p95_minus_p05_m} m</dd>
+            </dl>
+            <h4>三个田块样本（FTW 推断）</h4>
+            <table className="mini">
+              <thead><tr><th>field_id</th><th>ftw_score</th><th>ftw_area_m2</th></tr></thead>
+              <tbody>
+                {yudongPackage.fields.field_samples.map((s) => (
+                  <tr key={s.field.field_id}>
+                    <td className="mono">{s.field.field_id}</td>
+                    <td>{s.ftw_score}</td>
+                    <td>{s.ftw_area_m2}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="demo-note">数据包不含排程/温度评估结果；任务表初始为"未排程"。作物/阶段 unknown。DEM 高程含植被与构筑物。</p>
+          </details>
+        )}
         <details open>
           <summary>版本与串联（scene_id + revision + run_id）</summary>
           <dl className="kv">
