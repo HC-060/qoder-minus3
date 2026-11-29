@@ -67,7 +67,7 @@ export function exportFieldsGeoJSON(scene: Scene, result: Result, fields: Field[
 
 export function exportNotes(scene: Scene, result: Result, run: Run, weather: WeatherSeries) {
   const lines = [
-    `# 计算说明（合成演示，本地推算，未接入云端）`,
+    `# 计算说明（合成夹具；数据源与执行环境见下）`,
     ``,
     `- scene_id: ${scene.scene_id} / revision: ${scene.revision} / parent_revision: ${scene.parent_revision}`,
     `- run_id: ${run.run_id} / request_id: ${run.request_id} / operation: ${run.operation}`,

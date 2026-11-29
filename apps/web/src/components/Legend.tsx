@@ -16,6 +16,7 @@ export function Legend() {
         <li><span className="line line-team1" /> 当前方案 队1</li>
         <li><span className="line line-team2" /> 当前方案 队2</li>
         <li><span className="line line-base" /> 对照旧方案（灰虚线）</li>
+        <li><span className="line line-blocked" /> 道路受阻（红虚线，演示）</li>
       </ul>
       <p>田块颜色 = 任务状态，不是冻害风险分级。</p>
     </aside>

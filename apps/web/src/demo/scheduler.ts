@@ -46,6 +46,7 @@ function simulate(
   let onTime = 0;
   let sumEnd = 0;
   let priorityStart = 0;
+  let stuck = false;
   for (const node of routeNodes) {
     const fieldId = nodeToField[node];
     const travelS = c.travel_time_matrix_s[prev]?.[node] ?? 0;
@@ -53,7 +54,9 @@ function simulate(
     const durS = c.task_durations_s[fieldId] ?? 0;
     const wouldEnd = arrive + durS * 1000;
     const deadlineMs = ms(c.task_deadlines[fieldId]);
-    if (blocked.has(`${prev}|${node}`)) {
+    if (stuck || blocked.has(`${prev}|${node}`)) {
+      // 道路受阻：队伍停在当前节点，后续全部不可达（不绕路）。
+      stuck = true;
       stops.push({ fieldId, node, travelS, startMs: arrive, endMs: wouldEnd, served: false, skipReason: 'blocked' });
       if (priorityNodes.has(node)) priorityStart += 1e15;
       continue;
@@ -145,7 +148,7 @@ export function computeDemoSchedule(
       } else {
         const why =
           stop.skipReason === 'blocked'
-            ? '道路受阻（演示预留能力）。'
+            ? `道路受阻（${c.blocked_edges.map((e) => `${e.from}–${e.to}`).join('、')}）：队伍不绕路，该田块不可达，未排程。`
             : `按当前路线最早 ${hhmmIn8(stop.endMs)} 完成，超过截止 ${hhmmIn8(ms(deadlineIso))}；演示约定超时任务不排程（与 C 夹具 task-c 一致）。`;
         tasks.push({
           task_id: taskId,

@@ -83,3 +83,9 @@ export const IconLock = ({ size = 16 }: P) => (
 export const IconRoad = ({ size = 16 }: P) => (
   <svg {...base(size)}><path d="M4 20 9 4M20 20 15 4M12 5v2.5M12 11v2.5M12 17v2.5" /></svg>
 );
+export const IconSave = ({ size = 16 }: P) => (
+  <svg {...base(size)}><path d="M5 3h11l3 3v15H5z" /><path d="M8 3v5h7V3M8 21v-7h8v7" /></svg>
+);
+export const IconHelp = ({ size = 16 }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.9.4-1.4 1-1.4 2.2M12 17h.01" /></svg>
+);

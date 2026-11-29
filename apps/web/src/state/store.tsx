@@ -1,5 +1,5 @@
 // 场景版本链与交互状态。过期返回在 reducer 中按 request_id 丢弃，旧结果不被覆盖。
-import { createContext, useCallback, useContext, useMemo, useReducer, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Scene, Field, WeatherSeries, Run, Result, Artifact } from '../contracts/types';
 import type { ContractCheck } from '../contracts/fixtures';
@@ -14,6 +14,9 @@ import {
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
+import { RUN_SOURCE } from '../gateway/config';
+import type { RunSource } from '../gateway/config';
+import { startRemoteRun } from '../gateway/runService';
 
 export interface VersionEntry {
   scene: Scene;
@@ -33,6 +36,13 @@ export interface ActiveRequest {
   priorityFieldIds: string[];
   label: string;
   origin: 'user_edit' | 'goal';
+}
+
+export interface SavedScene {
+  id: string;
+  name: string;
+  savedAt: string;
+  snapshot: VersionEntry;
 }
 
 export interface DemoState {
@@ -58,6 +68,20 @@ export interface DemoState {
   showLabels: boolean;
   showRoutes: boolean;
   showGrid: boolean;
+  savedScenes: SavedScene[];
+  guideOpen: boolean;
+  runSource: RunSource;
+  gatewayAck: GatewayAck | null;
+}
+
+export interface GatewayAck {
+  runId: string;
+  status: string;
+  text: string;
+  parsed: Record<string, unknown> | null;
+  parseError: boolean;
+  missingReasons: Record<string, string>;
+  executionEnvironment?: { runtime: string; version: string };
 }
 
 export type DemoAction =
@@ -83,7 +107,15 @@ export type DemoAction =
   | { type: 'run_failed'; run: Run; requestId: string }
   | { type: 'undo' }
   | { type: 'redo' }
-  | { type: 'jump'; index: number };
+  | { type: 'jump'; index: number }
+  | { type: 'save_scene'; name: string }
+  | { type: 'delete_saved'; id: string }
+  | { type: 'open_saved'; id: string }
+  | { type: 'set_guide'; open: boolean }
+  | { type: 'gateway_ack'; ack: GatewayAck }
+  | { type: 'run_ack_completed'; run: Run }
+  | { type: 'run_mismatch'; run: Run; detail: string }
+  | { type: 'clear_ack' };
 
 function reducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -167,6 +199,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         activeRun: null,
         activeRequest: null,
         compareBaseIndex: jumped ? req.baseIndex : state.compareBaseIndex,
+        gatewayAck: null,
         staleNotice: jumped
           ? null
           : `新版本 r${req.scene.revision} 已保存；你当前查看 r${state.history[state.currentIndex].scene.revision}，可在版本链跳转。`,
@@ -197,10 +230,70 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
       const index = Math.max(0, Math.min(action.index, state.history.length - 1));
       return { ...state, currentIndex: index, compareBaseIndex: null };
     }
+    case 'save_scene': {
+      const entry = state.history[state.currentIndex];
+      const saved: SavedScene = {
+        id: `saved-${Date.now()}`,
+        name: action.name.trim() || `r${entry.scene.revision} ${entry.label}`,
+        savedAt: new Date().toISOString(),
+        snapshot: entry,
+      };
+      return { ...state, savedScenes: [saved, ...state.savedScenes] };
+    }
+    case 'delete_saved':
+      return { ...state, savedScenes: state.savedScenes.filter((s) => s.id !== action.id) };
+    case 'open_saved': {
+      const saved = state.savedScenes.find((s) => s.id === action.id);
+      if (!saved) return state;
+      return {
+        ...state,
+        history: [saved.snapshot],
+        currentIndex: 0,
+        selectedFieldIds: [],
+        compareBaseIndex: null,
+        playing: false,
+        timeMs: ms(saved.snapshot.scene.constraints.departure_time),
+        activeRun: null,
+        activeRequest: null,
+        lastFailed: null,
+        staleNotice: null,
+        drawerOpen: false,
+      };
+    }
+    case 'set_guide':
+      return { ...state, guideOpen: action.open };
+    case 'gateway_ack':
+      return { ...state, gatewayAck: action.ack };
+    case 'run_ack_completed':
+      if (!state.activeRequest || action.run.request_id !== state.activeRequest.requestId) {
+        return state;
+      }
+      return { ...state, activeRun: action.run, activeRequest: null, staleNotice: null };
+    case 'run_mismatch': {
+      // scene_id/revision 不符：丢弃，不覆盖当前场景（history 不变）。
+      if (!state.activeRequest || action.run.request_id !== state.activeRequest.requestId) return state;
+      return {
+        ...state,
+        activeRun: {
+          ...action.run,
+          status: 'failed',
+          ended_at: new Date().toISOString(),
+          error: { code: 'scene_mismatch', message: `云端结果场景不一致（${action.detail}），已丢弃，当前场景未覆盖。` },
+        },
+        activeRequest: null,
+        lastFailed: state.activeRequest,
+      };
+    }
+    case 'clear_ack':
+      return { ...state, gatewayAck: null };
   }
 }
 
-const initialState: DemoState = {
+const STORAGE_KEY = 'minus3.session.v1';
+const GUIDE_KEY = 'minus3.guide.seen';
+
+function baseInitial(): DemoState {
+  return {
   fields: demoFields,
   weather: fixtureWeather,
   history: [
@@ -233,7 +326,56 @@ const initialState: DemoState = {
   showLabels: true,
   showRoutes: true,
   showGrid: true,
-};
+  savedScenes: [],
+  guideOpen: true,
+  runSource: RUN_SOURCE,
+  gatewayAck: null,
+  };
+}
+
+interface PersistedSession {
+  history?: VersionEntry[];
+  currentIndex?: number;
+  selectedFieldIds?: string[];
+  timeMs?: number;
+  compareBaseIndex?: number | null;
+  savedScenes?: SavedScene[];
+}
+
+function loadInitial(): DemoState {
+  const base = baseInitial();
+  try {
+    base.guideOpen = localStorage.getItem(GUIDE_KEY) !== '1';
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const p = JSON.parse(raw) as PersistedSession;
+    if (!Array.isArray(p.history) || p.history.length === 0) return base;
+    const valid = p.history.every(
+      (e) => e && e.scene && e.scene.scene_id && e.result && e.result.result_id && e.run && e.run.run_id && e.artifact && e.artifact.artifact_id && Array.isArray(e.checks),
+    );
+    if (!valid) return base;
+    const idx = Math.min(Math.max(0, Number(p.currentIndex) || 0), p.history.length - 1);
+    const savedScenes = Array.isArray(p.savedScenes)
+      ? p.savedScenes.filter((s) => s && s.snapshot && s.snapshot.scene && s.snapshot.scene.scene_id)
+      : [];
+    return {
+      ...base,
+      history: p.history,
+      currentIndex: idx,
+      selectedFieldIds: Array.isArray(p.selectedFieldIds) ? p.selectedFieldIds.filter((x) => typeof x === 'string') : [],
+      timeMs: typeof p.timeMs === 'number' && Number.isFinite(p.timeMs) ? p.timeMs : base.timeMs,
+      compareBaseIndex:
+        typeof p.compareBaseIndex === 'number' && p.compareBaseIndex >= 0 && p.compareBaseIndex < p.history.length
+          ? p.compareBaseIndex
+          : null,
+      savedScenes,
+    };
+  } catch {
+    return base;
+  }
+}
+
+const initialState: DemoState = loadInitial();
 
 interface StoreValue {
   state: DemoState;
@@ -249,18 +391,75 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const counterRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const launch = useCallback(
+    (request: ActiveRequest, baseResult: Result) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const { requestId, runId, scene, priorityFieldIds } = request;
+      const onProgress = (run: Run) => dispatch({ type: 'run_progress', run });
+      const onCompleted = (run: Run, result: Result, artifact: Artifact, checks: ContractCheck[]) =>
+        dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
+      const onFailed = (run: Run) => dispatch({ type: 'run_failed', run, requestId });
+      if (state.runSource === 'remote') {
+        void startRemoteRun({
+          scene,
+          requestId,
+          signal: controller.signal,
+          simulateBadResult: state.failNext,
+          onProgress,
+          onCompleted,
+          onMismatch: (run, detail) => dispatch({ type: 'run_mismatch', run, detail }),
+          onFailed,
+        });
+      } else {
+        startDemoRun({ scene, baseResult, priorityFieldIds, requestId, runId, fail: state.failNext, onProgress, onCompleted, onFailed });
+      }
+    },
+    [state.runSource, state.failNext],
+  );
 
   if (import.meta.env.DEV) {
     (window as unknown as { __minus3dispatch?: React.Dispatch<DemoAction> }).__minus3dispatch = dispatch;
   }
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        const payload: PersistedSession = {
+          history: state.history,
+          currentIndex: state.currentIndex,
+          selectedFieldIds: state.selectedFieldIds,
+          timeMs: state.timeMs,
+          compareBaseIndex: state.compareBaseIndex,
+          savedScenes: state.savedScenes,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // 存储配额/隐私模式失败不阻塞交互
+      }
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
+
+  useEffect(() => {
+    try {
+      if (state.guideOpen) localStorage.removeItem(GUIDE_KEY);
+      else localStorage.setItem(GUIDE_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }, [state.guideOpen]);
 
   const submit = useCallback(
     (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => {
       const base = state.history[state.currentIndex];
       const scene = makeRevisionScene(base.scene, changes, priorityFieldIds);
       counterRef.current += 1;
-      const requestId = `demo-req-${counterRef.current}`;
-      const runId = `demo-run-${counterRef.current}`;
+      const requestId = `req-${Date.now()}-${counterRef.current}`;
+      const runId = `run-${Date.now()}-${counterRef.current}`;
       const request: ActiveRequest = {
         requestId,
         runId,
@@ -270,44 +469,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         label,
         origin,
       };
-      dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId), request });
-      startDemoRun({
-        scene,
-        baseResult: base.result,
-        priorityFieldIds,
-        requestId,
-        runId,
-        fail: state.failNext,
-        onProgress: (run) => dispatch({ type: 'run_progress', run }),
-        onCompleted: (run, result, artifact, checks) =>
-          dispatch({ type: 'run_completed', run, result, artifact, checks, requestId }),
-        onFailed: (run) => dispatch({ type: 'run_failed', run, requestId }),
-      });
+      const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+      dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId, runtime), request });
+      launch(request, base.result);
     },
-    [state.history, state.currentIndex, state.failNext],
+    [state.history, state.currentIndex, state.runSource, launch],
   );
 
   const retry = useCallback(() => {
     const f = state.lastFailed;
     if (!f) return;
     counterRef.current += 1;
-    const requestId = `demo-req-${counterRef.current}`;
-    const runId = `demo-run-${counterRef.current}`;
+    const requestId = `req-${Date.now()}-${counterRef.current}`;
+    const runId = `run-${Date.now()}-${counterRef.current}`;
     const request: ActiveRequest = { ...f, requestId, runId, baseIndex: state.currentIndex };
-    dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId), request });
-    startDemoRun({
-      scene: f.scene,
-      baseResult: state.history[state.currentIndex].result,
-      priorityFieldIds: f.priorityFieldIds,
-      requestId,
-      runId,
-      fail: false,
-      onProgress: (run) => dispatch({ type: 'run_progress', run }),
-      onCompleted: (run, result, artifact, checks) =>
-        dispatch({ type: 'run_completed', run, result, artifact, checks, requestId }),
-      onFailed: (run) => dispatch({ type: 'run_failed', run, requestId }),
-    });
-  }, [state.lastFailed, state.currentIndex, state.history]);
+    const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+    dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId, runtime), request });
+    launch(request, state.history[state.currentIndex].result);
+  }, [state.lastFailed, state.currentIndex, state.history, state.runSource, launch]);
 
   const value = useMemo<StoreValue>(() => {
     const current = state.history[state.currentIndex];

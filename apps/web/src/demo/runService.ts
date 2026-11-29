@@ -19,7 +19,7 @@ export interface DemoRunOptions {
   onFailed: (run: Run) => void;
 }
 
-export function makeQueuedRun(scene: Scene, requestId: string, runId: string): Run {
+export function makeQueuedRun(scene: Scene, requestId: string, runId: string, runtime = 'local_demo_browser'): Run {
   return {
     run_id: runId,
     request_id: requestId,
@@ -29,7 +29,7 @@ export function makeQueuedRun(scene: Scene, requestId: string, runId: string): R
     status: 'queued',
     started_at: null,
     ended_at: null,
-    execution_environment: { runtime: 'local_demo_browser', version: '0.1.0' },
+    execution_environment: { runtime, version: '0.1.0' },
     error: null,
     missing_reasons: {
       started_at: '演示任务尚未开始执行。',

@@ -8,6 +8,8 @@ import { TaskPanel } from './interaction/TaskPanel';
 import { ResearchDrawer } from './research/ResearchDrawer';
 import { Legend } from './components/Legend';
 import { StatusBanner } from './components/StatusBanner';
+import { Guide } from './components/Guide';
+import { SceneManager } from './components/SceneManager';
 import { IconSnow, IconGlobe, IconTarget, IconBox, IconPanel, IconFlask } from './components/Icons';
 
 const RUN_LABEL: Record<string, string> = {
@@ -24,6 +26,7 @@ export default function App() {
   const { state, dispatch, current } = useStore();
   const [panelOpen, setPanelOpen] = useState(() => window.matchMedia('(min-width: 901px)').matches);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [sceneOpen, setSceneOpen] = useState(false);
   const runState = state.activeRun?.status ?? current.run.status;
   return (
     <div className="app">
@@ -39,7 +42,7 @@ export default function App() {
           <span className="sc-seg sc-scene">{current.scene.scene_id}</span>
           <span className="sc-seg sc-rev">r{current.scene.revision}</span>
           <span className="sc-seg sc-run"><i className={`run-dot run-${runState}`} />{RUN_LABEL[runState] ?? runState}</span>
-          <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示</span>
+          <span className="sc-seg sc-demo"><i className="demo-dot" />合成演示 · {state.runSource === 'remote' ? '云端网关' : '本地推算'}</span>
         </div>
         <nav className="seg" aria-label="视图切换">
           <button type="button" className="seg-btn" aria-label="全国视角" onClick={() => dispatch({ type: 'fly_national' })}><IconGlobe /><span className="btn-label">全国</span></button>
@@ -75,9 +78,11 @@ export default function App() {
           )}
           <ResearchDrawer />
           <div className="attribution" title={BASEMAP_ATTRIBUTION}>{BASEMAP_ATTRIBUTION}</div>
+          <Guide />
+          <SceneManager open={sceneOpen} onClose={() => setSceneOpen(false)} />
         </div>
       </main>
-      <ControlRail />
+      <ControlRail onOpenScenes={() => setSceneOpen(true)} onOpenGuide={() => dispatch({ type: 'set_guide', open: true })} />
       <Timeline />
     </div>
   );

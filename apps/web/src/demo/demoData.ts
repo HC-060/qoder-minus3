@@ -103,6 +103,8 @@ export function fieldCentroid(f: Field): Position {
 export interface ConstraintChanges {
   team_count?: number;
   departure_time?: string;
+  completed_tasks?: string[];
+  blocked_edges?: { from: string; to: string }[];
 }
 
 export function makeRevisionScene(
@@ -120,9 +122,15 @@ export function makeRevisionScene(
   for (const k of changedKeys) {
     provenance[k] = { source_id: sourceId, is_demo_assumption: false };
   }
+  const describe: Record<string, string> = {
+    team_count: '队伍数',
+    departure_time: '出发时间',
+    completed_tasks: '已完成锁定',
+    blocked_edges: '道路受阻',
+  };
   const assumptions = [
     ...base.assumptions,
-    `r${revision}：用户经界面修改 ${changedKeys.join('、')}（user_input，演示场景）。`,
+    `r${revision}：用户经界面修改 ${changedKeys.map((k) => describe[k] ?? k).join('、')}（user_input，演示场景）。`,
   ];
   if (priorityFieldIds.length > 0) {
     assumptions.push(

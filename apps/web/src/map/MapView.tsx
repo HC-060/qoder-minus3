@@ -6,7 +6,7 @@ import type { FeatureCollection, Feature } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useStore } from '../state/store';
 import { DEMO_CENTER, DEPOT_COORD, fieldCentroid } from '../demo/demoData';
-import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, EMPTY_FC, STATE_LABEL } from './mapUtils';
+import { fieldsFC, routesFC, teamPositions, taskStateAt, tempAt, blockedEdgesFC, EMPTY_FC, STATE_LABEL } from './mapUtils';
 
 const NATIONAL_CENTER: [number, number] = [106.5, 34.5];
 
@@ -82,6 +82,7 @@ export function MapView() {
       maxPitch: 0,
       attributionControl: false,
     });
+    map.boxZoom.disable();
     mapRef.current = map;
     if (import.meta.env.DEV) {
       (window as unknown as { __minus3map?: MLMap }).__minus3map = map;
@@ -100,6 +101,7 @@ export function MapView() {
       map.addSource('fields', { type: 'geojson', data: EMPTY_FC });
       map.addSource('routes-current', { type: 'geojson', data: EMPTY_FC });
       map.addSource('routes-base', { type: 'geojson', data: EMPTY_FC });
+      map.addSource('blocked', { type: 'geojson', data: EMPTY_FC });
       // 作物行纹理：白色行条 sprite，被 fill-color  tint，让田块读作"种植地块"而非调试矩形。
       const pc = document.createElement('canvas');
       pc.width = 24;
@@ -177,6 +179,12 @@ export function MapView() {
         source: 'routes-current',
         paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.85 },
       }, 'routes-current');
+      map.addLayer({
+        id: 'blocked-line',
+        type: 'line',
+        source: 'blocked',
+        paint: { 'line-color': '#d64545', 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 },
+      });
       setReady(true);
     };
     if (map.isStyleLoaded()) setup();
@@ -308,6 +316,7 @@ export function MapView() {
     (map.getSource('routes-base') as GeoJSONSource).setData(
       compareBase ? routesFC(compareBase.result, state.fields) : EMPTY_FC,
     );
+    (map.getSource('blocked') as GeoJSONSource).setData(blockedEdgesFC(current.scene, state.fields));
     for (const f of state.fields) {
       const m = fieldMarkersRef.current.get(f.field_id);
       if (!m) continue;
@@ -357,20 +366,21 @@ export function MapView() {
     if (!ready || !mapRef.current || !containerRef.current) return;
     const map = mapRef.current;
     const container = containerRef.current;
-    if (!state.boxSelectMode) { map.dragPan.enable(); return; }
+    if (!state.boxSelectMode) { map.dragPan.enable(); map.touchZoomRotate.enable(); return; }
     map.dragPan.disable();
+    map.touchZoomRotate.disable();
     container.classList.add('box-selecting');
     let start: [number, number] | null = null;
     let overlay: HTMLDivElement | null = null;
     const rect = () => container.getBoundingClientRect();
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       const r = rect();
       start = [e.clientX - r.left, e.clientY - r.top];
       overlay = document.createElement('div');
       overlay.className = 'box-overlay';
       container.appendChild(overlay);
     };
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       if (!start || !overlay) return;
       const r = rect();
       const x = e.clientX - r.left;
@@ -380,7 +390,7 @@ export function MapView() {
       overlay.style.width = `${Math.abs(x - start[0])}px`;
       overlay.style.height = `${Math.abs(y - start[1])}px`;
     };
-    const onUp = (e: MouseEvent) => {
+    const onUp = (e: PointerEvent) => {
       if (!start) return;
       const r = rect();
       const x = e.clientX - r.left;
@@ -402,16 +412,19 @@ export function MapView() {
       dispatch({ type: 'set_box_mode', on: false });
     };
     const canvas = map.getCanvas();
-    canvas.addEventListener('mousedown', onDown);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
-      canvas.removeEventListener('mousedown', onDown);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       overlay?.remove();
       container.classList.remove('box-selecting');
       map.dragPan.enable();
+      map.touchZoomRotate.enable();
     };
   }, [ready, state.boxSelectMode, dispatch]);
 
