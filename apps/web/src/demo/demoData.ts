@@ -112,10 +112,15 @@ export function makeRevisionScene(
   changes: ConstraintChanges,
   priorityFieldIds: string[],
 ): Scene {
-  const revision = base.revision + 1;
   const changedKeys = (Object.keys(changes) as (keyof ConstraintChanges)[]).filter(
     (k) => changes[k] !== undefined,
   );
+  // 无实际约束变化（仅重新推演）时不递增 revision，保持与场景文件/服务端 result 的 revision 一致，
+  // 避免实时计算返回的 result（同 revision）被 scene_mismatch 丢弃。
+  if (changedKeys.length === 0 && priorityFieldIds.length === 0) {
+    return { ...base, constraints: { ...base.constraints, ...changes } };
+  }
+  const revision = base.revision + 1;
   const sourceId = `user-input-r${revision}`;
   const constraints = { ...base.constraints, ...changes };
   const provenance = { ...base.constraints.constraint_provenance };

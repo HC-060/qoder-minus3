@@ -12,7 +12,7 @@ import {
   baselineReport,
 } from '../contracts/fixtures';
 import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
-import { loadDataset, aoiBounds } from '../demo/datasets';
+import { loadDataset, aoiBounds, fieldsBounds } from '../demo/datasets';
 import type { DatasetId, LoadedDataset, B01Terrain } from '../demo/datasets';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
@@ -200,15 +200,20 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         origin: req.origin,
         checks: action.checks,
       };
-      const history = [...state.history, entry];
       const jumped = state.currentIndex === req.baseIndex;
+      // 同 revision 的重新推演（未改条件）替换当前版本条目，而不是追加重复 revision。
+      const isSameRevision = state.history[req.baseIndex]?.scene.revision === req.scene.revision;
+      const history = isSameRevision
+        ? state.history.map((h, i) => (i === req.baseIndex ? entry : h))
+        : [...state.history, entry];
+      const nextIndex = isSameRevision ? req.baseIndex : history.length - 1;
       return {
         ...state,
         history,
-        currentIndex: jumped ? history.length - 1 : state.currentIndex,
+        currentIndex: jumped ? nextIndex : state.currentIndex,
         activeRun: null,
         activeRequest: null,
-        compareBaseIndex: jumped ? req.baseIndex : state.compareBaseIndex,
+        compareBaseIndex: jumped ? (isSameRevision ? null : req.baseIndex) : state.compareBaseIndex,
         gatewayAck: null,
         staleNotice: jumped
           ? null
@@ -325,8 +330,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         staleNotice: null,
         gatewayAck: null,
         failNext: false,
-        flyToDemoNonce: state.flyToDemoNonce + 1,
-        fitBounds: aoiBounds(d.scene),
+        fitBounds: fieldsBounds(d.fields) ?? aoiBounds(d.scene),
         fitNonce: state.fitNonce + 1,
       };
     }

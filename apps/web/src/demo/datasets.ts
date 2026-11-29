@@ -219,6 +219,29 @@ export function aoiBounds(scene: Scene): [[number, number], [number, number]] {
   ];
 }
 
+// 多个田块 Polygon 的并集外包框（切换场景时用它 fitBounds，保证三个田块都在视野内）。
+export function fieldsBounds(fields: Field[]): [[number, number], [number, number]] | null {
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const f of fields) {
+    for (const ring of f.geometry.coordinates) {
+      for (const [lon, lat] of ring) {
+        if (lon < minLon) minLon = lon;
+        if (lat < minLat) minLat = lat;
+        if (lon > maxLon) maxLon = lon;
+        if (lat > maxLat) maxLat = lat;
+      }
+    }
+  }
+  if (!Number.isFinite(minLon) || !Number.isFinite(minLat)) return null;
+  return [
+    [minLon, minLat],
+    [maxLon, maxLat],
+  ];
+}
+
 export function datasetTimeWindowMs(scene: Scene): number {
   return ms(scene.time_window.start_at);
 }
