@@ -200,15 +200,20 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         origin: req.origin,
         checks: action.checks,
       };
-      const history = [...state.history, entry];
       const jumped = state.currentIndex === req.baseIndex;
+      // 同 revision 的重新推演（未改条件）替换当前版本条目，而不是追加重复 revision。
+      const isSameRevision = state.history[req.baseIndex]?.scene.revision === req.scene.revision;
+      const history = isSameRevision
+        ? state.history.map((h, i) => (i === req.baseIndex ? entry : h))
+        : [...state.history, entry];
+      const nextIndex = isSameRevision ? req.baseIndex : history.length - 1;
       return {
         ...state,
         history,
-        currentIndex: jumped ? history.length - 1 : state.currentIndex,
+        currentIndex: jumped ? nextIndex : state.currentIndex,
         activeRun: null,
         activeRequest: null,
-        compareBaseIndex: jumped ? req.baseIndex : state.compareBaseIndex,
+        compareBaseIndex: jumped ? (isSameRevision ? null : req.baseIndex) : state.compareBaseIndex,
         gatewayAck: null,
         staleNotice: jumped
           ? null

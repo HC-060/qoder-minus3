@@ -134,6 +134,16 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
         <span className="rail-label">版本</span>
         <button type="button" className="rail-step" aria-label="撤销" disabled={state.currentIndex <= 0 || busy} onClick={() => dispatch({ type: 'undo' })}><IconUndo /></button>
         <button type="button" className="rail-step" aria-label="重做" disabled={state.currentIndex >= state.history.length - 1 || busy} onClick={() => dispatch({ type: 'redo' })}><IconRedo /></button>
+        <button
+          type="button"
+          className="rail-step"
+          aria-label="重算当前场景（不改条件，revision 不变）"
+          title="按当前场景重新推演，不修改条件、不递增 revision"
+          disabled={busy}
+          onClick={() => submit({}, '重算当前场景', 'user_edit', [])}
+        >
+          重算
+        </button>
         <span className="rail-value mono">r{current.scene.revision}/{state.history.length}</span>
       </div>
       <div className="rail-group">
