@@ -8,6 +8,7 @@ import {
 // Synthetic UTC epoch-millisecond fixtures; production values must come from the caller.
 const NOW = 1_800_000_000_000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const RATE_LIMIT_EFFECTIVE_FROM = Date.parse('2026-11-30T18:00:00+08:00');
 const validSession: SessionValidationInput = {
   sessionId: 'synthetic-anonymous-session-001',
   issuedAt: NOW - 1_000,
@@ -26,59 +27,98 @@ describe('rateLimit', () => {
     expect(decision).toMatchObject({
       allowed: true,
       reason: 'within_limits',
-      sessionLimit: 1,
-      globalLimit: 20,
+      sessionLimit: 5,
+      globalLimit: 30,
     });
   });
 
-  it('会话 limit-1：计数为 0 时通过', () => {
+  it('启用时间：生效前 1ms 不计数并直接放行', () => {
+    const now = RATE_LIMIT_EFFECTIVE_FROM - 1;
+    const session: SessionValidationInput = {
+      sessionId: 'synthetic-before-effective',
+      issuedAt: now - 1_000,
+      expiresAt: now - 1_000 + SESSION_TTL_MS,
+      now,
+    };
+
+    expect(
+      checkRateLimit({
+        session,
+        sessionRequestCount: 100,
+        globalRequestCount: 100,
+      }),
+    ).toMatchObject({ allowed: true, reason: 'within_limits' });
+  });
+
+  it('启用时间：生效时刻开始按会话与全局上限拒绝', () => {
+    const now = RATE_LIMIT_EFFECTIVE_FROM;
+    const session: SessionValidationInput = {
+      sessionId: 'synthetic-at-effective',
+      issuedAt: now - 1_000,
+      expiresAt: now - 1_000 + SESSION_TTL_MS,
+      now,
+    };
+
+    expect(
+      checkRateLimit({
+        session,
+        sessionRequestCount: 5,
+        globalRequestCount: 0,
+      }).reason,
+    ).toBe('session_limit');
+    expect(
+      checkRateLimit({
+        session,
+        sessionRequestCount: 0,
+        globalRequestCount: 30,
+      }).reason,
+    ).toBe('global_limit');
+  });
+
+  it('会话边界：4 次通过、5 次拒绝', () => {
     expect(
       checkRateLimit({
         session: validSession,
-        sessionRequestCount: 0,
-        globalRequestCount: 19,
+        sessionRequestCount: 4,
+        globalRequestCount: 29,
       }).allowed,
     ).toBe(true);
-  });
 
-  it('会话 count==limit：计数为 1 时拒绝', () => {
     const decision = checkRateLimit({
       session: validSession,
-      sessionRequestCount: 1,
-      globalRequestCount: 1,
+      sessionRequestCount: 5,
+      globalRequestCount: 5,
     });
 
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe('session_limit');
   });
 
-  it('全局 limit-1：计数为 19 时通过', () => {
+  it('全局边界：29 次通过、30 次拒绝', () => {
     expect(
       checkRateLimit({
         session: validSession,
         sessionRequestCount: 0,
-        globalRequestCount: 19,
+        globalRequestCount: 29,
       }).allowed,
     ).toBe(true);
-  });
 
-  it('全局 count==limit：计数为 20 时拒绝', () => {
     const decision = checkRateLimit({
       session: validSession,
       sessionRequestCount: 0,
-      globalRequestCount: 20,
+      globalRequestCount: 30,
     });
 
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe('global_limit');
   });
 
-  it('全局超限：计数为 21 时仍拒绝', () => {
+  it('全局超限：计数为 31 时仍拒绝', () => {
     expect(
       checkRateLimit({
         session: validSession,
         sessionRequestCount: 0,
-        globalRequestCount: 21,
+        globalRequestCount: 31,
       }).reason,
     ).toBe('global_limit');
   });
@@ -96,7 +136,7 @@ describe('rateLimit', () => {
       checkRateLimit({
         session: nextDaySession,
         sessionRequestCount: 0,
-        globalRequestCount: 20,
+        globalRequestCount: 30,
       }).reason,
     ).toBe('global_limit');
   });

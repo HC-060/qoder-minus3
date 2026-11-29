@@ -56,9 +56,11 @@
 `functions/index.ts` 是本地打包产物：
 
 ```bash
-deno bundle --platform=deno --no-npm --no-remote --minify \
+deno bundle --platform=deno --minify \
   sites/minus3-app/functions/src/index.ts \
   --output sites/minus3-app/functions/index.ts
 ```
+
+Deno 2.9.8 实测通过，5 modules / 约 11KB。
 
 浏览器验收截图保存在 `evidence/browser-acceptance.png`。

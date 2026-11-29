@@ -12,7 +12,7 @@
 | `time` | `export function toIsoString(epochMs: number): string` | 将整秒 epoch milliseconds 确定性格式化为秒精度 UTC ISO 8601；非法或非整秒输入抛错。 |
 | `idempotency` | `export function resolveIdempotency<TResult>(requestId: string, input: unknown, existing: IdempotencyRecord<TResult> \| null, now: number): IdempotencyDecision<TResult>` | 保留 24 小时；期内同 ID 同输入返回原结果，不同输入冲突，到期返回 `expired`。 |
 | `rateLimit` | `export function validateSession(input: SessionValidationInput): SessionValidationDecision` | 接收外部匿名会话标识和 UTC 毫秒时间，按固定 7 天有效期校验；缺失值返回 `missingReason`。 |
-| `rateLimit` | `export function checkRateLimit(input: RateLimitInput): RateLimitDecision` | 先校验会话；单会话总量上限 1，全局总量上限 20，不设时间窗或按天重置。 |
+| `rateLimit` | `export function checkRateLimit(input: RateLimitInput): RateLimitDecision` | 先校验会话；单会话总量上限 5，全局总量上限 30，不设时间窗或按天重置。 |
 | `circuit` | `export function setCircuitState(currentState: CircuitState, requestedState: CircuitState): CircuitDecision` | 在 `normal` / `open` 两态间手动切换；不推断自动熔断阈值。 |
 | `fallback` | `export function chooseFallback<TValue = unknown>(input: FallbackInput<TValue>): FallbackDecision<TValue>` | 优先选择真实计算；不可用时返回调用方提供的预置项，并逐项保留契约 `data_kind`。 |
 
@@ -75,10 +75,10 @@ export interface RateLimitDecision {
   allowed: boolean;
   reason: 'invalid_session' | 'session_limit' | 'global_limit' | 'within_limits';
   session: SessionValidationDecision;
-  sessionLimit: 1;
+  sessionLimit: 5;
   sessionRequestCount: number;
   globalRequestCount: number;
-  globalLimit: 20;
+  globalLimit: 30;
 }
 
 export type CircuitState = 'normal' | 'open';
@@ -161,9 +161,11 @@ export type FallbackDecision<TValue = unknown> =
 
 ### 限流
 
-- 会话级上限固定为 1 次，全局上限固定为 20 次，均为累计总量，不设时间窗、不按天重置。
+- 会话级上限固定为 5 次，全局上限固定为 30 次，均为累计总量，不设时间窗、不按天重置。
 - `sessionRequestCount` 与 `globalRequestCount` 必须由调用方传入；模块不创建、持有或递增计数。
-- 验收边界：会话 `0` 通过、`1` 拒绝；全局 `19` 通过、`20` 拒绝，超过 20 也拒绝。
+- 验收边界：会话 `4` 通过、`5` 拒绝；全局 `29` 通过、`30` 拒绝，超过 30 也拒绝。
+- 匿名会话可被清缓存重置，5 次是体验上限，不是防刷。
+- 一次性启用时间为 `2026-11-30T18:00:00+08:00`（交件截止）；生效前不计数并直接放行，生效后才按上述累计上限执行。该时间不是每日重置点。
 
 ### 会话范围
 

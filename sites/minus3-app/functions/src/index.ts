@@ -10,12 +10,16 @@ import {
   parseIsoToEpoch,
   toIsoString,
 } from "../../../../services/gateway/src/core/time.ts";
+import { computePlaceholder } from "./compute.ts";
+import { assembleResult } from "./assemble.ts";
 
 const CLOUD_API = "https://api.qoder.com.cn/api/v1/cloud";
 const CLOUD_AGENT_ID = "agent_00wra6e7nv8jk092ywxj";
 const CLOUD_ENVIRONMENT_ID = "env_00wra2vm67h1d5heqmyk";
 const CREATE_TIMEOUT_MS = 900;
 const GET_TIMEOUT_MS = 5_000;
+const PLACEHOLDER_START_AT = "2026-11-25T17:00:00+08:00";
+const RATE_LIMIT_EFFECTIVE_FROM = Date.parse("2026-11-30T18:00:00+08:00");
 
 // Deliberately unreliable: process-local only. Replace with persistent atomic storage.
 const processCounters = new Map<string, number>();
@@ -147,8 +151,10 @@ async function createRun(
     );
   }
 
-  processCounters.set("global", (processCounters.get("global") ?? 0) + 1);
-  processCounters.set(sessionKey, (processCounters.get(sessionKey) ?? 0) + 1);
+  if (now >= RATE_LIMIT_EFFECTIVE_FROM) {
+    processCounters.set("global", (processCounters.get("global") ?? 0) + 1);
+    processCounters.set(sessionKey, (processCounters.get(sessionKey) ?? 0) + 1);
+  }
 
   const signal = AbortSignal.timeout(CREATE_TIMEOUT_MS);
   try {
@@ -210,7 +216,51 @@ async function getRun(
     .filter((value) => value.length > 0)
     .join("\n");
 
-  const status = text.length > 0 ? "completed" : failure ? "failed" : "queued";
+  let status: "queued" | "completed" | "failed" = "queued";
+  let error: Record<string, unknown> | null = null;
+  let result: unknown = null;
+  const terminalEvent = text.length > 0 ? agentMessages[0] : failure;
+
+  if (text.length > 0) {
+    try {
+      const parameters = parseAgentParameters(text);
+      const computed = computePlaceholder({
+        temperature_curve_c: parameters.temperature_curve_c,
+        threshold_c: parameters.threshold_c,
+        field_offsets: parameters.field_offsets,
+        start_at: PLACEHOLDER_START_AT,
+      });
+      result = assembleResult({
+        result_id: `${runId}-result`,
+        run_id: runId,
+        request_id: `placeholder-${runId}`,
+        scene_id: "placeholder-scene",
+        revision: 1,
+        operation: "plan_preparation",
+        scenario: parameters.scenario,
+        notes: parameters.notes,
+        start_at: PLACEHOLDER_START_AT,
+        computed,
+      });
+      status = "completed";
+    } catch (caught) {
+      status = "failed";
+      error = {
+        code: "validation_error",
+        message: caught instanceof Error
+          ? caught.message
+          : "Agent parameter validation failed",
+        raw_text_summary: summarizeText(text),
+      };
+    }
+  } else if (failure) {
+    status = "failed";
+    error = {
+      code: "agent_failed",
+      message: "Cloud Agents reported a failed event",
+    };
+  }
+
   const timestampValues = events
     .map((event) =>
       normalizeTimestamp(event.created_at ?? event.timestamp ?? event.time)
@@ -220,9 +270,8 @@ async function getRun(
   const startedAt = timestampValues[0] ?? null;
   const endedAt = status === "completed" || status === "failed"
     ? normalizeTimestamp(
-      (status === "completed" ? agentMessages[0] : failure)?.created_at ??
-        (status === "completed" ? agentMessages[0] : failure)?.timestamp ??
-        (status === "completed" ? agentMessages[0] : failure)?.time,
+      terminalEvent?.created_at ?? terminalEvent?.timestamp ??
+        terminalEvent?.time,
     )
     : null;
 
@@ -245,14 +294,9 @@ async function getRun(
       runtime: "qoder-cloud-agents",
       version: "api-v1",
     },
-    error: status === "failed"
-      ? {
-        code: "agent_failed",
-        message: "Cloud Agents reported a failed event",
-      }
-      : null,
+    error,
     missing_reasons: missingReasons,
-    result: status === "completed" ? { result_id: runId, text } : null,
+    result,
   }, { headers });
 }
 
@@ -292,9 +336,11 @@ async function sendCloudMessage(
   signal: AbortSignal,
 ): Promise<void> {
   const instruction = [
-    "You are the Zero Minus Three gateway acceptance agent.",
-    "Return one compact JSON object with received=true, aoi_type, and parameter_keys.",
-    "Do not invent temperatures, field attributes, routes, thresholds, or agronomic claims.",
+    "You are the Zero Minus Three parameter extraction agent.",
+    "Return ONLY one compact JSON object with exactly these five fields: scenario, temperature_curve_c, threshold_c, field_offsets, notes.",
+    "temperature_curve_c must contain 14 hourly numbers; field_offsets must contain field-a, field-b and field-c.",
+    "Do not calculate t_min, durations, intervals, schedules or any Result fields.",
+    "Do not output Markdown fences or any text outside the JSON object.",
     `Input: ${JSON.stringify(input)}`,
   ].join("\n");
 
@@ -383,6 +429,98 @@ async function cloudFetch(
     );
   }
   return payload;
+}
+
+interface AgentParameters {
+  scenario: string;
+  temperature_curve_c: number[];
+  threshold_c: number;
+  field_offsets: {
+    "field-a": number;
+    "field-b": number;
+    "field-c": number;
+  };
+  notes: string;
+}
+
+const AGENT_PARAMETER_KEYS = [
+  "field_offsets",
+  "notes",
+  "scenario",
+  "temperature_curve_c",
+  "threshold_c",
+] as const;
+
+function parseAgentParameters(text: string): AgentParameters {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text.trim());
+  } catch {
+    throw new TypeError("Agent output is not valid JSON");
+  }
+  if (!isRecord(parsed)) {
+    throw new TypeError("Agent output must be a JSON object");
+  }
+  const keys = Object.keys(parsed).sort();
+  const expectedKeys = [...AGENT_PARAMETER_KEYS].sort();
+  if (
+    keys.length !== expectedKeys.length ||
+    keys.some((key, index) => key !== expectedKeys[index])
+  ) {
+    throw new TypeError(
+      "Agent output must contain only the five parameter fields",
+    );
+  }
+  if (typeof parsed.scenario !== "string" || parsed.scenario.length === 0) {
+    throw new TypeError("scenario must be a non-empty string");
+  }
+  if (!Array.isArray(parsed.temperature_curve_c)) {
+    throw new TypeError("temperature_curve_c must be an array");
+  }
+  if (
+    typeof parsed.threshold_c !== "number" ||
+    !Number.isFinite(parsed.threshold_c)
+  ) {
+    throw new TypeError("threshold_c must be a finite number");
+  }
+  if (typeof parsed.notes !== "string") {
+    throw new TypeError("notes must be a string");
+  }
+  if (!isRecord(parsed.field_offsets)) {
+    throw new TypeError("field_offsets must be an object");
+  }
+  const offsetKeys = Object.keys(parsed.field_offsets).sort();
+  const expectedOffsetKeys = ["field-a", "field-b", "field-c"];
+  if (
+    offsetKeys.length !== expectedOffsetKeys.length ||
+    offsetKeys.some((key, index) => key !== expectedOffsetKeys[index])
+  ) {
+    throw new TypeError(
+      "field_offsets must contain only field-a, field-b and field-c",
+    );
+  }
+  for (const fieldId of expectedOffsetKeys) {
+    const value = parsed.field_offsets[fieldId];
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new TypeError(`field_offsets.${fieldId} must be a finite number`);
+    }
+  }
+
+  return {
+    scenario: parsed.scenario,
+    temperature_curve_c: parsed.temperature_curve_c as number[],
+    threshold_c: parsed.threshold_c,
+    field_offsets: {
+      "field-a": parsed.field_offsets["field-a"] as number,
+      "field-b": parsed.field_offsets["field-b"] as number,
+      "field-c": parsed.field_offsets["field-c"] as number,
+    },
+    notes: parsed.notes,
+  };
+}
+
+function summarizeText(text: string): string {
+  return text.trim().slice(0, 500);
 }
 
 function getCircuitState(): CircuitState {

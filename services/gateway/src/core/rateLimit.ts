@@ -1,5 +1,7 @@
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const GLOBAL_LIMIT = 20;
+const SESSION_LIMIT = 5;
+const GLOBAL_LIMIT = 30;
+const RATE_LIMIT_EFFECTIVE_FROM = Date.parse('2026-11-30T18:00:00+08:00');
 
 export interface SessionValidationInput {
   sessionId: string | null;
@@ -39,10 +41,10 @@ export interface RateLimitDecision {
   allowed: boolean;
   reason: 'invalid_session' | 'session_limit' | 'global_limit' | 'within_limits';
   session: SessionValidationDecision;
-  sessionLimit: 1;
+  sessionLimit: 5;
   sessionRequestCount: number;
   globalRequestCount: number;
-  globalLimit: 20;
+  globalLimit: 30;
 }
 
 /** Validates an externally issued anonymous session against the fixed 7-day TTL. */
@@ -104,16 +106,19 @@ export function checkRateLimit(input: RateLimitInput): RateLimitDecision {
   const session = validateSession(input.session);
   const counts = {
     session,
-    sessionLimit: 1 as const,
+    sessionLimit: SESSION_LIMIT as 5,
     sessionRequestCount: input.sessionRequestCount,
     globalRequestCount: input.globalRequestCount,
-    globalLimit: GLOBAL_LIMIT as 20,
+    globalLimit: GLOBAL_LIMIT as 30,
   };
 
   if (!session.valid) {
     return { allowed: false, reason: 'invalid_session', ...counts };
   }
-  if (input.sessionRequestCount >= 1) {
+  if (input.session.now! < RATE_LIMIT_EFFECTIVE_FROM) {
+    return { allowed: true, reason: 'within_limits', ...counts };
+  }
+  if (input.sessionRequestCount >= SESSION_LIMIT) {
     return { allowed: false, reason: 'session_limit', ...counts };
   }
   if (input.globalRequestCount >= GLOBAL_LIMIT) {
