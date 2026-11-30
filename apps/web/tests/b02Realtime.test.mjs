@@ -130,20 +130,15 @@ test('static B02 Result is rejected when the Scene fingerprint differs', async (
     const url = String(input);
     if (url.endsWith('/scenes/b01-yudong.json')) {
       return Response.json({
-        meta: {},
+        ...publicYudong,
         scene: sampleScene,
-        fields: [],
-        weather_series: structuredClone(fixtures.fixtureWeather),
-        result: sampleResult,
-        terrain: null,
       });
     }
     if (url.endsWith('/scenes/b02-yudong-result.json')) return Response.json(sampleResult);
     return Response.json({}, { status: 404 });
   };
   try {
-    const loaded = await datasets.loadDataset('yudong');
-    assert.equal(loaded.base.result.input_summary.operation, 'data_package_preview');
+    await assert.rejects(() => datasets.loadDataset('yudong'), /豫东场景、田块或排程版本不一致/);
   } finally {
     globalThis.fetch = previousFetch;
   }
@@ -164,7 +159,12 @@ function fixedSampleStoreValue() {
   return {
     state: {
       dataset: 'yudong',
+      presentation: {
+        depot: publicYudong.presentation.depot_coordinates,
+        fieldNodes: publicYudong.presentation.field_nodes,
+      },
       activeRequest: null,
+      pendingDataset: null,
       selectedFieldIds: [],
       timeMs: Date.parse('2024-01-22T18:00:00+08:00'),
       runSource: 'demo',
@@ -192,14 +192,18 @@ test('Yudong fixed-sample UI hides submission and shows the loaded B02 Result', 
   const render = (element) => renderToStaticMarkup(
     React.createElement(store.StoreContext.Provider, { value }, element),
   );
-  const goal = render(React.createElement(goalBar.GoalBar));
+  const goal = render(React.createElement(goalBar.GoalBar, { source: 'demo' }));
   assert.equal(goal.includes('提交计算'), false);
-  assert.equal(goal.includes('固定样例，不支持改条件'), true);
-  const rail = render(React.createElement(controlRail.ControlRail, { onOpenScenes: () => {}, onOpenGuide: () => {} }));
+  assert.equal(goal.includes('豫东固定样例'), true);
+  const rail = render(React.createElement(controlRail.ControlRail, {
+    basemap: 'map', frontOpen: false, onBasemapChange: () => {}, onToggleFront: () => {},
+    onOpenScenes: () => {}, onOpenGuide: () => {},
+  }));
   assert.equal(rail.includes('重算'), false);
-  const panel = render(React.createElement(taskPanel.TaskPanel));
-  assert.equal(panel.includes('FTW-S2-2024:50SKD_0_0-34880'), true);
-  assert.equal(panel.includes('按时 2 块'), true);
+  const panel = render(React.createElement(taskPanel.TaskPanel, { source: 'demo' }));
+  assert.ok(b02Result.preparation_tasks.every((task) => panel.includes(task.field_id)));
+  assert.match(panel, /预计按时 2\/3 块/);
+  assert.equal(panel.includes('>锁定<'), false);
 });
 
 test('B02 failure keeps the existing history and Result', () => {

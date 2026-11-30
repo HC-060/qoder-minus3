@@ -6,7 +6,9 @@ const envBase = (import.meta.env?.VITE_GATEWAY_BASE as string | undefined)?.trim
 const runtimeBase = (globalThis as { __MINUS3_GATEWAY_BASE__?: string }).__MINUS3_GATEWAY_BASE__;
 
 export const RUN_SOURCE: RunSource = envSource === 'demo' ? 'demo' : 'remote';
-// 同源部署时为空字符串（相对路径）；本地联调可指向测试站。
-export const GATEWAY_BASE: string = ((runtimeBase ?? envBase) || '').replace(/\/+$/, '');
-export const GATEWAY_PATH = '/functions/v1/app';
 export const DEFAULT_REMOTE_ORIGIN = 'https://minus3-app-rnbqqpcb1da.qoder.zone';
+const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname ?? '');
+// 正式网关要求同源请求。本地可以显式指定允许本地访问的测试网关。
+export const GATEWAY_BASE = ((runtimeBase ?? envBase) || '').replace(/\/+$/, '');
+export const CAN_SUBMIT_CLOUD = !loopback || runtimeBase !== undefined || Boolean(envBase);
+export const GATEWAY_PATH = '/functions/v1/app';

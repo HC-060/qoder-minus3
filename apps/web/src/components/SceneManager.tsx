@@ -15,6 +15,7 @@ export function SceneManager({ open, onClose }: { open: boolean; onClose: () => 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
+  const saved = state.savedScenes.filter((item) => item.snapshot.scene.scene_id === current.scene.scene_id);
   const save = () => {
     dispatch({ type: 'save_scene', name: name || `r${current.scene.revision} ${current.label}` });
     setName('');
@@ -42,12 +43,12 @@ export function SceneManager({ open, onClose }: { open: boolean; onClose: () => 
             />
             <button type="button" className="primary" onClick={save}><IconSave />保存当前版本</button>
           </div>
-          <h3>已保存场景（{state.savedScenes.length}）</h3>
-          {state.savedScenes.length === 0 ? (
+          <h3>已保存的杭州方案（{saved.length}）</h3>
+          {saved.length === 0 ? (
             <p className="demo-note">暂无。保存后可在此重新打开。</p>
           ) : (
             <ul className="saved-list">
-              {state.savedScenes.map((s) => (
+              {saved.map((s) => (
                 <li key={s.id}>
                   <div>
                     <b>{s.name}</b>

@@ -3,7 +3,7 @@
     "dataset": "b02-yudong-replay-20240122",
     "generated_at": "2026-11-29",
     "source": "data/catalog/b01/yudong.json",
-    "note": "result 见 b02-yudong-result.json（B02 真实计算）"
+    "note": "场景、气温和排程输入与 B02 可复算回放一致。集合点坐标仅用于示意。"
   },
   "scene": {
     "schema_version": "0.1",
@@ -54,25 +54,25 @@
     ],
     "data_sources": [
       {
-        "source_id": "b01-demo-assumptions",
-        "data_kind": "synthetic",
-        "processing_type": "07_section_7_fixed_values",
-        "version": "0.1.0",
-        "retrieved_at": "2026-11-29T04:41:16Z"
-      },
-      {
         "source_id": "ftw-2e-2024-utm50",
         "data_kind": "remote_sensing_inference",
-        "processing_type": "b01_ftw_2024_probe",
-        "version": "ftw-s2-2024",
+        "processing_type": "subset_of_predicted_field_boundaries",
+        "version": "ftw-2e-2024-utm50:f7c82dcb31c5b6b4582f473193bd01388416f0107ced54b67fda1b898e7b98b2",
         "retrieved_at": "2026-11-29T04:41:16Z"
       },
       {
-        "source_id": "b01-era5-land",
+        "source_id": "b01-yudong-era5-land-1",
         "data_kind": "reanalysis",
-        "processing_type": "b01_era5_land_hourly",
-        "version": "b01-era5-land-hourly-utc-1.0.0",
+        "processing_type": "fetch_historical_grid_series",
+        "version": "Open-Meteo archive API v1, era5_land",
         "retrieved_at": "2026-11-29T04:41:24Z"
+      },
+      {
+        "source_id": "b02-yudong-demo-constraints-v1",
+        "data_kind": "synthetic",
+        "processing_type": "synthetic_b02_fixture_replay",
+        "version": "0.1.0",
+        "retrieved_at": "2026-11-25T17:00:00+08:00"
       }
     ],
     "constraints": {
@@ -81,8 +81,8 @@
       "depot": {
         "depot_id": "O"
       },
-      "travel_time_source": "synthetic_matrix_07_7",
-      "duration_source": "synthetic_fixture_07_7",
+      "travel_time_source": "synthetic_matrix",
+      "duration_source": "synthetic_fixture",
       "task_durations_s": {
         "ftw-s2-2024:50SKD_0_0-34880": 1200,
         "ftw-s2-2024:50SKD_0_0-34883": 2400,
@@ -125,61 +125,61 @@
       "priority_rule": "max_on_time_tasks",
       "constraint_provenance": {
         "team_count": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "departure_time": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "depot": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "travel_time_source": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "duration_source": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "task_durations_s": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "task_deadlines": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "travel_time_matrix_s": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "blocked_edges": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "completed_tasks": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "material_capacity": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         },
         "priority_rule": {
-          "source_id": "b01-demo-assumptions",
+          "source_id": "b02-yudong-demo-constraints-v1",
           "is_demo_assumption": true
         }
       }
     },
     "assumptions": [
-      "B01 豫东真实数据包：FTW 2024 遥感推断田块 + ERA5-Land 逐时气温(reanalysis) + Copernicus DEM 统计。",
-      "任务时长/截止/旅行时间采用 07 §7 固定值，属演示假设，不是农事常数。",
-      "田块为遥感推断边界，非经营边界；作物/阶段 unknown。"
-    ],
-    "data_kind": "remote_sensing_inference"
+      "B01 豫东的三个 FTW 图斑来自遥感推断。图斑的作物和生育阶段按原始数据保留为未知。",
+      "沿用 B01 按样区中心请求的 ERA5-Land 2 m 气温。三个图斑共享该格点的 24 小时历史回放序列。田块与格点的正式匹配待验证。",
+      "排程使用 B02 合成夹具的一支班组、合成集合点、三项工时和旅行矩阵。出发与截止时刻移至历史回放日，采用北京时间。",
+      "气温阈值 −2.5°C 沿用 B02 软件核验示例，作为演示假设。"
+    ]
   },
   "fields": [
     {
@@ -620,5 +620,17 @@
     "max_m": 84.56366729736328,
     "p95_minus_p05_m": 9.436648559570301
   },
-  "result": null
+  "result": null,
+  "presentation": {
+    "depot_id": "O",
+    "depot_coordinates": [
+      114.4767,
+      34.6636
+    ],
+    "field_nodes": {
+      "ftw-s2-2024:50SKD_0_0-34880": "A",
+      "ftw-s2-2024:50SKD_0_0-34883": "B",
+      "ftw-s2-2024:50SKD_0_0-34886": "C"
+    }
+  }
 }

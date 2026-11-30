@@ -38,28 +38,32 @@ export function parseGoal(
       proposal.needs_clarification.push(`演示排程仅支持 1–2 支队伍；${n} 支需 B 的正式计算程序。`);
     } else {
       proposal.constraints.team_count = n;
-      proposal.changes.push(`team_count = ${n}`);
+      proposal.changes.push(`队伍上限 ${n} 支`);
     }
   }
 
+  // 先消费完整数字，再校验整段时间。17:99 不能退化为 17:09。
   const depMatch =
-    text.match(/(?:出发(?:时间)?(?:改为|调整为|设为|为)?|改为|调整为)\s*([01]?\d|2[0-3])[:：点时]([0-5]?\d)?/) ??
-    text.match(/([01]?\d|2[0-3])[:：点时]([0-5]?\d)?\s*(?:出发|动身)/);
+    text.match(/(?:出发(?:时间)?(?:\s*(?:改为|调整为|设为|为))?|改为|调整为)\s*([+-]?\d+\s*(?:[:：点时]\s*[\d.:：+-]*(?:\s*分)?)?)/) ??
+    text.match(/(?<![\d:：+-])([+-]?\d+\s*[:：点时]\s*[\d.:：+-]*(?:\s*分)?)\s*(?:出发|动身)/);
   if (depMatch) {
-    const h = parseInt(depMatch[1], 10);
-    const m = depMatch[2] ? parseInt(depMatch[2], 10) : 0;
-    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+    const parts = depMatch[1].trim().match(/^(\d{1,2})\s*(?:[:：]\s*(\d{1,2})|[点时](?:\s*(\d{1,2})\s*分?)?)$/);
+    const h = Number(parts?.[1]);
+    const m = Number(parts?.[2] ?? parts?.[3] ?? 0);
+    if (parts && h <= 23 && m <= 59) {
       const hh = String(h).padStart(2, '0');
       const mm = String(m).padStart(2, '0');
       proposal.constraints.departure_time = `${sceneDate}T${hh}:${mm}:00+08:00`;
-      proposal.changes.push(`departure_time = ${hh}:${mm}（北京时间）`);
+      proposal.changes.push(`出发时间 ${hh}:${mm}（北京时间）`);
+    } else {
+      proposal.needs_clarification.push('出发时间无效，请输入有效时间，例如 17:10。');
     }
   }
 
   if (/优先/.test(text)) {
     if (selectedFieldIds.length > 0) {
       proposal.priority_field_ids = selectedFieldIds;
-      proposal.changes.push(`优先田块 = ${selectedFieldIds.join('、')}（仅同分排序）`);
+      proposal.changes.push(`优先处理所选 ${selectedFieldIds.length} 块田（仅同分排序）`);
     } else {
       proposal.needs_clarification.push('请先在地图或任务表选择优先田块，再提交“优先”目标。');
     }

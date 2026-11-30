@@ -106,12 +106,22 @@ async function readJson<T>(resp: Response, text: string): Promise<T> {
   try {
     return JSON.parse(text) as T;
   } catch {
+    if (resp.status >= 500) throw new GatewayError('cloud_error', `云端网关暂不可用（HTTP ${resp.status}）。`, resp.status);
     throw new GatewayError('invalid_cloud_response', '网关返回不是合法 JSON。', resp.status, text.slice(0, 300));
   }
 }
 
 function errorFrom(resp: Response, body: { error?: string; code?: string; message?: string } | null, text: string): GatewayError {
+  if (resp.status >= 500 && !body?.code && !body?.error) {
+    return new GatewayError('cloud_error', `云端网关暂不可用（HTTP ${resp.status}）。`, resp.status);
+  }
   const code = body?.code || body?.error || `http_${resp.status}`;
+  if (code === 'sites_gateway_origin_forbidden') {
+    return new GatewayError(code, '正式网关要求同站提交，请从正式站发起计算。', resp.status);
+  }
+  if (code === 'invalid_session' || (code === 'rate_limited' && body?.message === 'Rate limit rejected: invalid_session')) {
+    return new GatewayError('invalid_session', '网关未通过会话校验，请稍后重试。', resp.status);
+  }
   const message = body?.message || `网关返回 HTTP ${resp.status}`;
   return new GatewayError(code, message, resp.status, text.slice(0, 300));
 }

@@ -82,6 +82,7 @@ test('mapUtils skips preparation tasks whose field is absent', () => {
     result,
     demoData.demoFields,
     fixtures.fixtureScene,
+    demoData.DEPOT_COORD,
     Date.parse('2026-11-25T18:00:00+08:00'),
   );
   assert.equal(positions.length, 1);
@@ -114,6 +115,7 @@ test('persisted session restores the matching dataset before history', () => {
     fields,
     weather: structuredClone(fixtures.fixtureWeather),
     terrain: null,
+    presentation: { depot: null, fieldNodes: {} },
     base: {
       result: structuredClone(fixtures.fixtureResult),
       run: structuredClone(fixtures.fixtureRun),

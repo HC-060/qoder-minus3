@@ -31,7 +31,7 @@ const ERROR_HINT: Record<string, string> = {
   quota_exceeded: '云端额度已熔断，暂不可用。',
   cloud_error: '云端执行失败，旧结果已保留，可重试。',
   internal: '网关内部错误，请稍后重试。',
-  invalid_session: '会话校验未通过；已重建会话，请重试。',
+  invalid_session: '网关未通过会话校验，请稍后重试。',
   invalid_aoi: '分析范围不是合法 GeoJSON Polygon。',
   invalid_action: '端点 action 参数有误。',
   circuit_open: '云端熔断中，暂不可用。',
@@ -39,7 +39,6 @@ const ERROR_HINT: Record<string, string> = {
   invalid_cloud_response: 'Cloud Agents 返回异常，旧结果已保留。',
   agent_failed: '云端 Agent 执行失败，旧结果已保留。',
   scene_mismatch: '云端结果的 scene/revision 与当前场景不一致，已丢弃。',
-  request_mismatch: '云端结果的 request_id 与当前请求不一致，已丢弃。',
   network: '无法连接云端网关（网络或部署不可达）。',
   bad_response: '网关返回格式异常。',
   timeout: '轮询超时，任务可能仍在后台执行。',
@@ -164,7 +163,11 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
     while (Date.now() - started <= timeoutMs) {
       await new Promise((r) => setTimeout(r, pollMs));
       if (signal.aborted) return;
-      const resp = await gatewayGetRun(run.run_id, signal);
+      const resp = await gatewayGetRun(created.run_id, signal);
+      if (resp.run_id !== created.run_id) {
+        opts.onFailed(failRun(run, 'request_mismatch', '云端回执的运行编号与已提交的任务不一致。'));
+        return;
+      }
       run = toRun(base, resp, requestId);
       opts.onProgress(run);
 
@@ -189,12 +192,11 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
         opts.onMismatch(run, `返回 ${sum?.scene_id ?? '?'} · r${sum?.revision ?? '?'}，当前 ${scene.scene_id} · r${scene.revision}`);
         return;
       }
-      if (sum?.request_id !== requestId) {
-        opts.onFailed(failRun(
-          { ...run, status: 'computing' },
-          'request_mismatch',
-          `返回 request_id ${sum?.request_id ?? '?'}，当前请求 ${requestId}；结果已丢弃，旧版本未覆盖。`,
-        ));
+      // 正式网关的杭州固定样例使用 placeholder-<run_id>。仅在已绑定的合成运行上接受这个别名。
+      const placeholderAlias = dataset === 'fixture' && result.data_kind === 'synthetic' &&
+        result.run_id === created.run_id && sum.request_id === `placeholder-${created.run_id}`;
+      if (sum.request_id !== requestId && !placeholderAlias) {
+        opts.onFailed(failRun(run, 'request_mismatch', '云端结果的请求编号与本次提交不一致。'));
         return;
       }
       // 1) ajv 校验：scene / result / run 全通过才落地。
@@ -209,7 +211,30 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
         opts.onFailed(failRun({ ...run, status: 'computing' }, 'validation_error', `契约校验未通过：${failed.map((c) => `${c.name}: ${c.detail}`).join(' | ')}`));
         return;
       }
-      opts.onCompleted(run, result, artifactRefFrom(result, run), checks);
+      const fieldIds = new Set(scene.field_refs.map((field) => field.field_id));
+      const taskIds = new Set(result.preparation_tasks.map((task) => task.field_id));
+      if (
+        result.run_id !== run.run_id ||
+        result.metrics.team_count !== scene.constraints.team_count ||
+        result.preparation_tasks.length !== fieldIds.size ||
+        taskIds.size !== fieldIds.size ||
+        result.preparation_tasks.some((task) => !fieldIds.has(task.field_id) ||
+          Date.parse(task.deadline) !== Date.parse(scene.constraints.task_deadlines[task.field_id]) ||
+          (task.status === 'completed_locked') !== scene.constraints.completed_tasks.includes(task.field_id) ||
+          (task.planned_start !== null && Date.parse(task.planned_start) < Date.parse(scene.constraints.departure_time)),
+        )
+      ) {
+        opts.onMismatch(run, '返回的班组、田块或作业时限与当前方案不一致');
+        return;
+      }
+      const applied = placeholderAlias
+        ? { ...result, input_summary: { ...sum, request_id: requestId } }
+        : result;
+      if (placeholderAlias) checks.push({
+        name: '云端请求关联', ok: true,
+        detail: `网关原始编号 ${sum.request_id}，用已校验的 run_id 绑定本次请求。`,
+      });
+      opts.onCompleted(run, applied, artifactRefFrom(applied, run), checks);
       return;
     }
     opts.onFailed(failRun({ ...run, status: 'computing' }, 'timeout'));

@@ -20,15 +20,15 @@ function csvCell(v: string | number | null): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function exportWeatherCSV(scene: Scene, weather: WeatherSeries) {
+export function exportWeatherCSV(scene: Scene, weather: WeatherSeries, runId: string) {
   const header = [
     'series_id', 'native_grid_id', 'valid_at', 'temperature_c', 'missing_reason',
-    'dataset', 'dataset_version', 'method_version', 'issued_at', 'retrieved_at', 'data_kind',
+    'dataset', 'dataset_version', 'method_version', 'issued_at', 'retrieved_at', 'data_kind', 'scene_id', 'revision', 'run_id',
   ];
   const rows = weather.temperatures.map((p) => [
     weather.series_id, weather.native_grid_id, p.valid_at, p.temperature_c, p.missing_reason ?? '',
     weather.dataset, weather.dataset_version, weather.method_version, weather.issued_at, weather.retrieved_at,
-    weather.data_kind ?? '',
+    weather.data_kind ?? '', scene.scene_id, scene.revision, runId,
   ]);
   const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
   download(`${scene.scene_id}_r${scene.revision}_weather.csv`, csv, 'text/csv;charset=utf-8');
@@ -52,6 +52,7 @@ export function exportFieldsGeoJSON(scene: Scene, result: Result, fields: Field[
           scene_id: scene.scene_id,
           revision: scene.revision,
           result_id: result.result_id,
+          run_id: result.run_id,
           task_id: task?.task_id ?? null,
           task_status: task?.status ?? null,
           planned_start: task?.planned_start ?? null,
@@ -65,13 +66,14 @@ export function exportFieldsGeoJSON(scene: Scene, result: Result, fields: Field[
   download(`${scene.scene_id}_r${scene.revision}_fields.geojson`, JSON.stringify(fc, null, 2), 'application/geo+json');
 }
 
-export function exportNotes(scene: Scene, result: Result, run: Run, weather: WeatherSeries) {
+export function exportNotes(scene: Scene, result: Result, run: Run, weather: WeatherSeries | null) {
   const lines = [
-    `# 计算说明（合成夹具；数据源与执行环境见下）`,
+    `# 计算说明`,
     ``,
     `- scene_id: ${scene.scene_id} / revision: ${scene.revision} / parent_revision: ${scene.parent_revision}`,
     `- run_id: ${run.run_id} / request_id: ${run.request_id} / operation: ${run.operation}`,
     `- result_id: ${result.result_id} / artifact_id: ${result.schedule.artifact_ref.artifact_id}`,
+    `- 案例来源: ${run.execution_environment.runtime === 'b02-compute' ? '豫东历史回放，含演示排程' : '杭州合成案例'}`,
     `- 执行环境: ${run.execution_environment.runtime} ${run.execution_environment.version}`,
     `- Run 执行窗口: ${run.started_at} → ${run.ended_at}（规划执行窗口，不是作业时间）`,
     `- 契约: contracts/v0.1 r4.1；单位 °C / 秒 / 米 / m²；时间 ISO 8601 带时区`,
@@ -79,6 +81,7 @@ export function exportNotes(scene: Scene, result: Result, run: Run, weather: Wea
     `## 约束（Scene.constraints）`,
     `- team_count: ${scene.constraints.team_count}`,
     `- departure_time: ${scene.constraints.departure_time}`,
+    `- 场景时间窗: ${scene.time_window.start_at} → ${scene.time_window.end_at}`,
     `- depot: ${scene.constraints.depot.depot_id}`,
     `- task_durations_s: ${JSON.stringify(scene.constraints.task_durations_s)}`,
     `- task_deadlines: ${JSON.stringify(scene.constraints.task_deadlines)}`,
@@ -96,10 +99,13 @@ export function exportNotes(scene: Scene, result: Result, run: Run, weather: Wea
     ...result.solver.limitations.map((l) => `- ${l}`),
     ``,
     `## 气象依据`,
-    `- dataset: ${weather.dataset} ${weather.dataset_version} / method: ${weather.method_version}`,
-    `- native_grid: ${weather.native_grid_id} @ ${weather.native_grid_resolution_m} m，位置 ${JSON.stringify(weather.native_grid_location.coordinates)}`,
-    `- issued_at: ${weather.issued_at} / retrieved_at: ${weather.retrieved_at} / available_at: ${weather.available_at}`,
-    `- 三田块共用同一格点，不表示独立观测；未插值、未降尺度、未做高程处理。`,
+    ...(weather ? [
+      `- dataset: ${weather.dataset} ${weather.dataset_version} / method: ${weather.method_version}`,
+      `- native_grid: ${weather.native_grid_id} @ ${weather.native_grid_resolution_m} m，位置 ${JSON.stringify(weather.native_grid_location.coordinates)}`,
+      `- issued_at: ${weather.issued_at} / retrieved_at: ${weather.retrieved_at} / available_at: ${weather.available_at}`,
+      `- 播放按逐小时样本显示。田块共用格点数据。`,
+    ] : ['- 云端未附逐时气温。']),
+    `- threshold_c: ${result.metrics.threshold_c} / threshold_source: ${result.metrics.threshold_source}`,
     ``,
     `## 缺失值（null + 原因，0 不代替缺失）`,
     ...Object.entries(result.missing_reasons).map(([k, v]) => `- ${k}: ${v}`),

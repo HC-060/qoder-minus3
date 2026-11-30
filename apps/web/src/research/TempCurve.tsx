@@ -1,21 +1,24 @@
 // 温度曲线：只画有效时刻的实测/再分析点，虚线连接仅为示意，不插值。
-// 与时间轴共用 timeMs；点击曲线设置时间。阈值缺失，不画阈值线。
+// 与地图共用播放范围。曲线仅画原始样本及明示的演算阈值。
 import { useStore } from '../state/store';
 import { hhmmIn8, ms } from '../demo/demoData';
-import { weatherDomain } from '../map/mapUtils';
+import { playbackDomain } from '../map/mapUtils';
 
 const W = 320;
 const H = 150;
 const PAD = { l: 34, r: 10, t: 12, b: 24 };
 
 export function TempCurve() {
-  const { state, dispatch } = useStore();
-  const { start, end } = weatherDomain(state.weather);
+  const { state, dispatch, current } = useStore();
+  const { start, end } = playbackDomain(current.scene, state.weather, current.result);
+  const time = Math.max(start, Math.min(end, state.timeMs));
+  const threshold = current.result.metrics.threshold_c;
   const points = state.weather.temperatures
     .filter((p) => p.temperature_c !== null)
     .map((p) => ({ t: ms(p.valid_at), c: p.temperature_c as number }))
+    .filter((point) => point.t >= start && point.t <= end)
     .sort((a, b) => a.t - b.t);
-  const vals = points.map((p) => p.c);
+  const vals = [...points.map((p) => p.c), ...(threshold === null ? [] : [threshold])];
   const tMax = Math.max(...vals, 0) + 1;
   const tMin = Math.min(...vals, 0) - 1;
   const x = (t: number) => PAD.l + ((t - start) / (end - start)) * (W - PAD.l - PAD.r);
@@ -55,15 +58,22 @@ export function TempCurve() {
         {points.map((p) => (
           <circle key={p.t} cx={x(p.t)} cy={y(p.c)} r={3} fill="#1b7fbf" />
         ))}
-        <line x1={x(state.timeMs)} x2={x(state.timeMs)} y1={PAD.t} y2={H - PAD.b} stroke="#e8930c" strokeWidth={1.5} />
-        <text x={Math.min(x(state.timeMs) + 3, W - 40)} y={PAD.t + 8} fontSize={9} fill="#c67a06">{hhmmIn8(state.timeMs)}</text>
+        {threshold !== null && (
+          <>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(threshold)} y2={y(threshold)} stroke="#a13870" strokeDasharray="4 3" />
+            <text x={W - PAD.r} y={y(threshold) - 4} textAnchor="end" fontSize={9} fill="#8b285a">演算阈值 {threshold} °C</text>
+          </>
+        )}
+        <line x1={x(time)} x2={x(time)} y1={PAD.t} y2={H - PAD.b} stroke="#e8930c" strokeWidth={1.5} />
+        <text x={Math.min(x(time) + 3, W - 40)} y={PAD.t + 8} fontSize={9} fill="#c67a06">{hhmmIn8(time)}</text>
         <text x={PAD.l} y={H - 8} fontSize={8} fill="#6b838c">°C</text>
       </svg>
       <figcaption>
         格点 {state.weather.native_grid_id ?? state.weather.native_grid_location.coordinates.join(',')}
         （{state.weather.native_grid_resolution_m ?? '?'} m，{state.weather.dataset ?? '未知数据集'}）。
-        仅 {points.length} 个有效时刻有值；虚线为示意连接，<strong>不插值</strong>；其余时刻温度未知。
-        阈值缺失，不画阈值线。当前 {hhmmIn8(state.timeMs)}（北京时间）。
+        共 {points.length} 个气温样本。回放采用逐小时阶梯值，缺测时段显示未知。
+        {threshold === null ? '此结果的阈值缺失。' : `演算阈值 ${threshold} °C，仅供情景推演。`}
+        当前 {hhmmIn8(time)}（北京时间）。
       </figcaption>
     </figure>
   );

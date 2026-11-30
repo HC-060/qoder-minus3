@@ -1,0 +1,45 @@
+.cold-front-inset {
+  position: absolute; z-index: 8; right: 12px; bottom: 54px; width: min(300px, 34%);
+  border: 1px solid #c3d4d9; border-radius: 12px; background: #fbfdff; color: #224b61;
+  box-shadow: 0 5px 21px #1833372f; overflow: hidden; font-size: 11px;
+}
+.cold-front-inset header { display: flex; align-items: baseline; gap: 7px; padding: 5px 7px 0 9px; }
+.cold-front-inset header strong { color: #164458; font-size: 14px; }
+.cold-front-inset header span { color: #537587; }
+.cold-front-inset header button { margin-left: auto; padding: 0 5px; border-color: transparent; color: #54717d; }
+.front-location { margin: 0; padding: 2px 9px 6px; min-height: 23px; color: #286f96; font-weight: 700; }
+.front-map-surface {
+  position: relative; height: clamp(115px, 21vh, 180px); border-block: 1px solid #d8e2e3; background: #e6eef0;
+}
+.front-map-surface small { position: absolute; z-index: 3; right: 4px; bottom: 2px; color: #475f69; font-size: 8px; background: #ffffffd9; }
+.front-map-marker, .front-map-marker * { pointer-events: none; }
+.front-map-marker { width: 0; height: 0; z-index: 2; }
+.front-waypoint {
+  position: absolute; width: max-content; white-space: nowrap; font-size: 9px; font-weight: 700;
+  padding: 1px 4px; color: #234459; border-radius: 4px; background: #f7fcfff0;
+}
+.front-waypoint[data-waypoint="origin"] { top: -7px; left: 6px; }
+.front-waypoint[data-waypoint="target"] { top: 4px; right: 5px; color: #77470c; background: #fff0cf; }
+.front-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; padding: 5px 8px; font-size: 10px; }
+.front-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.front-edge-key, .front-air-key { width: 16px; flex: none; display: block; }
+.front-edge-key { height: 0; border-top: 2px solid #176bb5; position: relative; }
+.front-edge-key::after {
+  content: ''; position: absolute; left: 6px; top: -1px; border: 3px solid transparent;
+  border-top-color: #176bb5; border-bottom: 0;
+}
+.front-air-key { height: 7px; background: #c7e5f7; border: 1px solid #65a6cf; border-radius: 2px; }
+.map-weather .weather-front-status {
+  display: flex; align-items: center; gap: 7px; color: #b3e4ff;
+  border-top: 1px solid #b3e4ff35; margin-top: 7px; padding-top: 6px;
+}
+.weather-front-status .front-edge-key { border-top-color: #8fcffa; }
+.weather-front-status .front-edge-key::after { border-top-color: #8fcffa; }
+@media (max-width: 600px) {
+  .cold-front-inset { right: 8px; bottom: 48px; width: min(175px, 49%); }
+  .cold-front-inset header { gap: 4px; padding-top: 3px; }
+  .cold-front-inset header strong { font-size: 12px; }
+  .front-location { padding-bottom: 3px; min-height: 20px; font-size: 10px; }
+  .front-map-surface { height: clamp(82px, 12vh, 108px); }
+  .front-legend { font-size: 9px; padding: 3px 5px; gap: 3px 7px; }
+}

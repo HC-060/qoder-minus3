@@ -3,22 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { ReactNode } from 'react';
 import type { Scene, Field, WeatherSeries, Run, Result, Artifact } from '../contracts/types';
 import type { ContractCheck } from '../contracts/fixtures';
-import {
-  fixtureScene,
-  fixtureResult,
-  fixtureRun,
-  fixtureArtifact,
-  fixtureWeather,
-  baselineReport,
-} from '../contracts/fixtures';
-import { demoFields, makeRevisionScene, ms } from '../demo/demoData';
-import { loadDataset, aoiBounds, fieldsBounds } from '../demo/datasets';
-import type { DatasetId, LoadedDataset, B01Terrain } from '../demo/datasets';
+import { makeRevisionScene, ms } from '../demo/demoData';
+import { aoiBounds, DEMO_DATASET, fieldsBounds, loadDataset } from '../demo/datasets';
+import type { DatasetId, LoadedDataset, B01Terrain, ScenePresentation } from '../demo/datasets';
 import type { ConstraintChanges } from '../demo/demoData';
 import { startDemoRun, makeQueuedRun } from '../demo/runService';
 import { RUN_SOURCE } from '../gateway/config';
 import type { RunSource } from '../gateway/config';
 import { startRemoteRun } from '../gateway/runService';
+import { playbackDomain } from '../map/mapUtils';
 
 export interface VersionEntry {
   scene: Scene;
@@ -39,6 +32,7 @@ export interface ActiveRequest {
   priorityFieldIds: string[];
   label: string;
   origin: 'user_edit' | 'goal';
+  source: RunSource;
 }
 
 export interface SavedScene {
@@ -49,12 +43,19 @@ export interface SavedScene {
   dataset?: DatasetId;
 }
 
+interface DemoDraft {
+  history: VersionEntry[];
+  currentIndex: number;
+  compareBaseIndex: number | null;
+}
+
 export interface DemoState {
   fields: Field[];
   weather: WeatherSeries;
   history: VersionEntry[];
   currentIndex: number;
   selectedFieldIds: string[];
+  boxSelectionCount: number | null;
   timeMs: number;
   playing: boolean;
   drawerOpen: boolean;
@@ -77,9 +78,11 @@ export interface DemoState {
   runSource: RunSource;
   gatewayAck: GatewayAck | null;
   dataset: DatasetId;
+  pendingDataset: DatasetId | null;
+  demoDraft: DemoDraft | null;
+  presentation: ScenePresentation;
   terrain: B01Terrain | null;
   fitBounds: [[number, number], [number, number]] | null;
-  fitNonce: number;
   loadError: string | null;
 }
 
@@ -96,6 +99,7 @@ export interface GatewayAck {
 export type DemoAction =
   | { type: 'toggle_field'; fieldId: string; additive: boolean }
   | { type: 'set_selection'; fieldIds: string[] }
+  | { type: 'finish_box_selection'; fieldIds: string[] }
   | { type: 'set_time'; timeMs: number }
   | { type: 'set_playing'; playing: boolean }
   | { type: 'set_drawer'; open: boolean }
@@ -120,55 +124,15 @@ export type DemoAction =
   | { type: 'save_scene'; name: string }
   | { type: 'delete_saved'; id: string }
   | { type: 'open_saved'; id: string }
-  | { type: 'open_saved_rejected'; message: string }
-  | { type: 'session_restored'; dataset: DatasetId; loaded: LoadedDataset; persisted: PersistedSession }
   | { type: 'set_guide'; open: boolean }
   | { type: 'gateway_ack'; ack: GatewayAck }
   | { type: 'run_ack_completed'; run: Run }
   | { type: 'run_mismatch'; run: Run; detail: string }
   | { type: 'clear_ack' }
-  | { type: 'switch_dataset'; dataset: DatasetId }
+  | { type: 'dataset_loading'; dataset: DatasetId | null }
   | { type: 'dataset_loaded'; dataset: DatasetId; loaded: LoadedDataset }
-  | { type: 'dataset_load_error'; message: string };
-
-function stateWithLoadedDataset(
-  state: DemoState,
-  dataset: DatasetId,
-  loaded: LoadedDataset,
-): DemoState {
-  const d = loaded;
-  return {
-    ...state,
-    dataset,
-    fields: d.fields,
-    weather: d.weather,
-    terrain: d.terrain,
-    loadError: null,
-    history: [{
-      scene: d.scene,
-      result: d.base.result,
-      run: d.base.run,
-      artifact: d.base.artifact,
-      label: d.base.label,
-      origin: 'fixture',
-      checks: d.base.checks,
-      dataset,
-    }],
-    currentIndex: 0,
-    selectedFieldIds: [],
-    compareBaseIndex: null,
-    playing: false,
-    timeMs: ms(d.scene.time_window.start_at),
-    activeRun: null,
-    activeRequest: null,
-    lastFailed: null,
-    staleNotice: null,
-    gatewayAck: null,
-    failNext: false,
-    fitBounds: fieldsBounds(d.fields) ?? aoiBounds(d.scene),
-    fitNonce: state.fitNonce + 1,
-  };
-}
+  | { type: 'dataset_load_error'; message: string }
+  | { type: 'session_restored'; loaded: LoadedDataset; session: PersistedSession };
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -177,15 +141,18 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       if (action.additive) {
         return {
           ...state,
+          boxSelectionCount: null,
           selectedFieldIds: has
             ? state.selectedFieldIds.filter((f) => f !== action.fieldId)
             : [...state.selectedFieldIds, action.fieldId],
         };
       }
-      return { ...state, selectedFieldIds: has && state.selectedFieldIds.length === 1 ? [] : [action.fieldId] };
+      return { ...state, boxSelectionCount: null, selectedFieldIds: has && state.selectedFieldIds.length === 1 ? [] : [action.fieldId] };
     }
     case 'set_selection':
-      return { ...state, selectedFieldIds: action.fieldIds };
+      return { ...state, selectedFieldIds: action.fieldIds, boxSelectionCount: null };
+    case 'finish_box_selection':
+      return { ...state, selectedFieldIds: action.fieldIds, boxSelectionCount: action.fieldIds.length, boxSelectMode: false };
     case 'set_time':
       return { ...state, timeMs: action.timeMs };
     case 'set_playing':
@@ -193,7 +160,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case 'set_drawer':
       return { ...state, drawerOpen: action.open };
     case 'set_box_mode':
-      return { ...state, boxSelectMode: action.on };
+      return { ...state, boxSelectMode: action.on, boxSelectionCount: null };
     case 'set_compare':
       return { ...state, compareBaseIndex: action.baseIndex };
     case 'set_fail_next':
@@ -305,21 +272,23 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case 'open_saved': {
       const saved = state.savedScenes.find((s) => s.id === action.id);
       if (!saved) return state;
-      const snapshotDataset = inferSnapshotDataset(saved.snapshot) ?? saved.dataset ?? state.dataset;
-      if (snapshotDataset !== state.dataset || !isSnapshotCompatible(saved.snapshot, state.fields)) {
-        return {
-          ...state,
-          staleNotice: '无法打开已保存场景：快照与当前数据集的字段不兼容，已拒绝应用。',
-        };
+      const savedDataset = inferSnapshotDataset(saved.snapshot) ?? saved.dataset;
+      if (savedDataset !== state.dataset || saved.snapshot.scene.scene_id !== state.history[0].scene.scene_id ||
+          !isSnapshotCompatible(saved.snapshot, state.fields)) {
+        return { ...state, staleNotice: '保存的方案与当前样区不兼容，当前方案已保留。' };
       }
+      const { scene, result } = saved.snapshot;
+      const { start, end } = playbackDomain(scene, state.weather, result);
       return {
         ...state,
         history: [saved.snapshot],
         currentIndex: 0,
         selectedFieldIds: [],
+        boxSelectionCount: null,
+        boxSelectMode: false,
         compareBaseIndex: null,
         playing: false,
-        timeMs: ms(saved.snapshot.scene.constraints.departure_time),
+        timeMs: Math.min(end, Math.max(start, ms(scene.constraints.departure_time))),
         activeRun: null,
         activeRequest: null,
         lastFailed: null,
@@ -327,8 +296,6 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         drawerOpen: false,
       };
     }
-    case 'open_saved_rejected':
-      return { ...state, staleNotice: action.message };
     case 'set_guide':
       return { ...state, guideOpen: action.open };
     case 'gateway_ack':
@@ -355,91 +322,109 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     }
     case 'clear_ack':
       return { ...state, gatewayAck: null };
-    case 'dataset_loaded':
-      return stateWithLoadedDataset(state, action.dataset, action.loaded);
-    case 'session_restored': {
-      const restored = buildRestoredState(
-        state,
-        action.dataset,
-        action.loaded,
-        action.persisted,
-      );
-      if (!restored) {
-        return {
-          ...stateWithLoadedDataset(state, 'demo', {
-            scene: fixtureScene,
-            fields: demoFields,
-            weather: fixtureWeather,
-            terrain: null,
-            base: {
-              result: fixtureResult,
-              run: fixtureRun,
-              artifact: fixtureArtifact,
-              checks: baselineReport,
-              label: 'r1 基线 · C 合成夹具',
-            },
-          }),
-          loadError: '无法安全恢复本地会话：快照与数据集字段不兼容，已回退演示。',
-        };
-      }
-      return restored;
+    case 'dataset_loading':
+      return { ...state, pendingDataset: action.dataset, loadError: null };
+    case 'dataset_loaded': {
+      const d = action.loaded;
+      const draft = state.dataset === 'demo'
+        ? { history: state.history, currentIndex: state.currentIndex, compareBaseIndex: state.compareBaseIndex }
+        : state.demoDraft;
+      const resume = action.dataset === 'demo' ? draft : null;
+      const scene = resume?.history[resume.currentIndex].scene ?? d.scene;
+      const result = resume?.history[resume.currentIndex].result ?? d.base.result;
+      return {
+        ...state,
+        dataset: action.dataset,
+        pendingDataset: null,
+        demoDraft: action.dataset === 'demo' ? null : draft,
+        fields: d.fields,
+        weather: d.weather,
+        presentation: d.presentation,
+        terrain: d.terrain,
+        loadError: null,
+        history: resume?.history ?? [{
+          scene: d.scene,
+          result: d.base.result,
+          run: d.base.run,
+          artifact: d.base.artifact,
+          label: d.base.label,
+          origin: 'fixture',
+          checks: d.base.checks,
+          dataset: action.dataset,
+        }],
+        currentIndex: resume?.currentIndex ?? 0,
+        selectedFieldIds: [],
+        boxSelectionCount: null,
+        boxSelectMode: false,
+        compareBaseIndex: resume?.compareBaseIndex ?? null,
+        playing: false,
+        timeMs: playbackDomain(scene, d.weather, result).start,
+        activeRun: null,
+        activeRequest: null,
+        lastFailed: null,
+        staleNotice: null,
+        gatewayAck: null,
+        failNext: false,
+        fitBounds: fieldsBounds(d.fields, d.presentation.depot) ?? aoiBounds(d.scene),
+        flyToDemoNonce: state.flyToDemoNonce + 1,
+      };
     }
+    case 'session_restored':
+      return buildRestoredState(state, 'yudong', action.loaded, action.session) ??
+        { ...state, pendingDataset: null, loadError: '豫东会话的田块与当前数据不一致，已回到杭州。' };
     case 'dataset_load_error':
-      return { ...state, loadError: action.message };
-    case 'switch_dataset':
-      return state; // 实际加载在 provider 异步完成，再 dispatch dataset_loaded
+      return { ...state, pendingDataset: null, loadError: action.message };
     default:
       return state;
   }
 }
 
 const STORAGE_KEY = 'minus3.session.v1';
-const GUIDE_KEY = 'minus3.guide.seen';
 
 function baseInitial(): DemoState {
+  const { scene, fields, weather, presentation, base } = DEMO_DATASET;
   return {
-  fields: demoFields,
-  weather: fixtureWeather,
-  history: [
-    {
-      scene: fixtureScene,
-      result: fixtureResult,
-      run: fixtureRun,
-      artifact: fixtureArtifact,
-      label: 'r1 基线 · C 合成夹具',
-      origin: 'fixture',
-      checks: baselineReport,
-      dataset: 'demo',
-    },
-  ],
-  currentIndex: 0,
-  selectedFieldIds: [],
-  timeMs: ms('2026-11-25T18:00:00+08:00'),
-  playing: false,
-  drawerOpen: false,
-  boxSelectMode: false,
-  compareBaseIndex: null,
-  activeRun: null,
-  activeRequest: null,
-  lastFailed: null,
-  staleNotice: null,
-  failNext: false,
-  flyToDemoNonce: 1,
-  flyNationalNonce: 0,
-  speed: 1,
-  veil: 0,
-  showLabels: true,
-  showRoutes: true,
-  showGrid: true,
-  savedScenes: [],
-  guideOpen: true,
-  runSource: RUN_SOURCE,
-  gatewayAck: null,
-  dataset: 'demo',
-  terrain: null,
-  fitBounds: null,
-  fitNonce: 0,
-  loadError: null,
+    fields,
+    weather,
+    history: [
+      {
+        scene,
+        ...base,
+        origin: 'fixture',
+        dataset: 'demo',
+      },
+    ],
+    currentIndex: 0,
+    selectedFieldIds: [],
+    boxSelectionCount: null,
+    timeMs: playbackDomain(scene, weather, base.result).start,
+    playing: false,
+    drawerOpen: false,
+    boxSelectMode: false,
+    compareBaseIndex: null,
+    activeRun: null,
+    activeRequest: null,
+    lastFailed: null,
+    staleNotice: null,
+    failNext: false,
+    flyToDemoNonce: 1,
+    flyNationalNonce: 0,
+    speed: 1,
+    veil: 0,
+    showLabels: true,
+    showRoutes: true,
+    showGrid: false,
+    savedScenes: [],
+    guideOpen: false,
+    runSource: RUN_SOURCE,
+    gatewayAck: null,
+    dataset: 'demo',
+    pendingDataset: null,
+    demoDraft: null,
+    presentation,
+    terrain: null,
+    fitBounds: fieldsBounds(fields, presentation.depot),
+    loadError: null,
   };
 }
 
@@ -451,9 +436,8 @@ export interface PersistedSession {
   timeMs?: number;
   compareBaseIndex?: number | null;
   savedScenes?: SavedScene[];
+  demoDraft?: DemoDraft | null;
 }
-
-let initialPersistedSession: PersistedSession | null = null;
 
 export function isDatasetId(value: unknown): value is DatasetId {
   return value === 'demo' || value === 'yudong';
@@ -488,7 +472,9 @@ function isVersionEntry(value: unknown): value is VersionEntry {
   const entry = value as VersionEntry;
   return Boolean(
     entry.scene?.scene_id && entry.result?.result_id && entry.run?.run_id &&
-    entry.artifact?.artifact_id && Array.isArray(entry.checks),
+    entry.artifact?.artifact_id && entry.run?.execution_environment?.runtime &&
+    Array.isArray(entry.scene?.field_refs) && Array.isArray(entry.result?.preparation_tasks) &&
+    Array.isArray(entry.checks),
   );
 }
 
@@ -501,6 +487,8 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
     return {
       dataset: isDatasetId(parsed.dataset) ? parsed.dataset : undefined,
       history: parsed.history,
+      demoDraft: Array.isArray(parsed.demoDraft?.history) && parsed.demoDraft.history.every(isVersionEntry)
+        ? parsed.demoDraft : null,
       currentIndex: parsed.currentIndex,
       selectedFieldIds: Array.isArray(parsed.selectedFieldIds)
         ? parsed.selectedFieldIds.filter((id): id is string => typeof id === 'string')
@@ -508,7 +496,8 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
       timeMs: parsed.timeMs,
       compareBaseIndex: parsed.compareBaseIndex,
       savedScenes: Array.isArray(parsed.savedScenes)
-        ? parsed.savedScenes.filter((saved) => saved && isVersionEntry(saved.snapshot))
+        ? parsed.savedScenes.filter((saved) => typeof saved?.id === 'string' && typeof saved.name === 'string' &&
+          typeof saved.savedAt === 'string' && isVersionEntry(saved.snapshot))
         : [],
     };
   } catch {
@@ -519,7 +508,7 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
 export function resolvePersistedDataset(session: PersistedSession): DatasetId | null {
   if (isDatasetId(session.dataset)) return session.dataset;
   const index = Math.min(
-    Math.max(0, Number(session.currentIndex) || 0),
+    Math.max(0, Math.trunc(Number(session.currentIndex) || 0)),
     (session.history?.length ?? 1) - 1,
   );
   const current = session.history?.[index] ?? session.history?.[0];
@@ -532,79 +521,79 @@ export function buildRestoredState(
   loaded: LoadedDataset,
   session: PersistedSession,
 ): DemoState | null {
-  const history = session.history ?? [];
-  if (
-    history.length === 0 ||
-    history.some((entry) =>
-      (inferSnapshotDataset(entry) ?? dataset) !== dataset ||
-      !isSnapshotCompatible(entry, loaded.fields)
-    )
-  ) {
-    return null;
-  }
-  const loadedState = stateWithLoadedDataset(base, dataset, loaded);
-  const index = Math.min(Math.max(0, Number(session.currentIndex) || 0), history.length - 1);
-  const available = new Set(loaded.fields.map((field) => field.field_id));
+  const versions = session.history ?? [];
+  if (!versions.length || versions.some((entry) =>
+    (inferSnapshotDataset(entry) ?? dataset) !== dataset ||
+    entry.scene.scene_id !== loaded.scene.scene_id || !isSnapshotCompatible(entry, loaded.fields),
+  )) return null;
+
+  const loadedState = demoReducer(base, { type: 'dataset_loaded', dataset, loaded });
+  // 豫东是固定回放。旧会话只恢复同一数据集的选中田块和时间，场景与结果从当前发布包读取。
+  const history = dataset === 'yudong' ? loadedState.history : versions;
+  const currentIndex = Math.min(Math.max(0, Math.trunc(Number(session.currentIndex) || 0)), history.length - 1);
+  const entry = history[currentIndex];
+  const { start, end } = playbackDomain(entry.scene, loaded.weather, entry.result);
+  const fieldIds = new Set(loaded.fields.map((field) => field.field_id));
+  const compareIndex = session.compareBaseIndex;
   return {
     ...loadedState,
-    history: history.map((entry) => ({
-      ...entry,
-      dataset: inferSnapshotDataset(entry) ?? dataset,
-    })),
-    currentIndex: index,
-    selectedFieldIds: (session.selectedFieldIds ?? []).filter((id) => available.has(id)),
-    timeMs: typeof session.timeMs === 'number' && Number.isFinite(session.timeMs)
-      ? session.timeMs
-      : loadedState.timeMs,
-    compareBaseIndex:
-      typeof session.compareBaseIndex === 'number' &&
-      session.compareBaseIndex >= 0 && session.compareBaseIndex < history.length
-        ? session.compareBaseIndex
-        : null,
+    history,
+    currentIndex,
+    selectedFieldIds: (session.selectedFieldIds ?? []).filter((id) => fieldIds.has(id)),
+    timeMs: typeof session.timeMs === 'number' && session.timeMs >= start && session.timeMs <= end ? session.timeMs : start,
+    compareBaseIndex: typeof compareIndex === 'number' && Number.isInteger(compareIndex) &&
+      compareIndex >= 0 && compareIndex < history.length && compareIndex !== currentIndex ? compareIndex : null,
     savedScenes: session.savedScenes ?? [],
   };
 }
 
-function loadInitial(): DemoState {
+function loadInitial(): { state: DemoState; restoreYudong: PersistedSession | null } {
   const base = baseInitial();
   try {
-    base.guideOpen = localStorage.getItem(GUIDE_KEY) !== '1';
     const raw = localStorage.getItem(STORAGE_KEY);
-    initialPersistedSession = parsePersistedSession(raw);
-    if (raw && !initialPersistedSession) {
-      base.loadError = '本地会话无法解析，已安全回退演示。';
+    if (!raw) return { state: base, restoreYudong: null };
+    const session = parsePersistedSession(raw);
+    if (!session) {
+      return { state: { ...base, loadError: '本地会话无法读取，已回到杭州演练。' }, restoreYudong: null };
     }
+    const dataset = resolvePersistedDataset(session);
+    if (dataset === 'yudong') {
+      const draft = session.demoDraft && buildRestoredState(base, 'demo', DEMO_DATASET, session.demoDraft);
+      return {
+        state: { ...(draft ?? base), savedScenes: session.savedScenes ?? [], pendingDataset: 'yudong' },
+        restoreYudong: session,
+      };
+    }
+    const restored = dataset === 'demo' ? buildRestoredState(base, 'demo', DEMO_DATASET, session) : null;
+    return {
+      state: restored ?? { ...base, savedScenes: session.savedScenes ?? [], loadError: '会话中的场景不兼容，已回到杭州演练。' },
+      restoreYudong: null,
+    };
   } catch {
-    base.loadError = '本地会话不可读取，已安全回退演示。';
+    return { state: base, restoreYudong: null };
   }
-  return base;
 }
 
-const initialState: DemoState = loadInitial();
+const initial = loadInitial();
 
 interface StoreValue {
   state: DemoState;
   dispatch: React.Dispatch<DemoAction>;
   current: VersionEntry;
   compareBase: VersionEntry | null;
-  submit: (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => void;
+  cloudResult: boolean;
+  submit: (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[], source?: RunSource) => void;
   retry: () => void;
   switchDataset: (id: DatasetId) => void;
-  fixedSample: boolean;
 }
 
 export const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(demoReducer, initialState);
+  const [state, dispatch] = useReducer(demoReducer, initial.state);
   const counterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const switchDatasetBusyRef = useRef(false);
-  const datasetLoadTokenRef = useRef(0);
-  const restoringRef = useRef(true);
-  const restoreStartedRef = useRef<Promise<void> | null>(null);
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const datasetRequestRef = useRef(0);
 
   const launch = useCallback(
     (request: ActiveRequest, baseResult: Result) => {
@@ -612,11 +601,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const controller = new AbortController();
       abortRef.current = controller;
       const { requestId, runId, scene, priorityFieldIds } = request;
-      const onProgress = (run: Run) => dispatch({ type: 'run_progress', run });
-      const onCompleted = (run: Run, result: Result, artifact: Artifact, checks: ContractCheck[]) =>
-        dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
-      const onFailed = (run: Run) => dispatch({ type: 'run_failed', run, requestId });
-      if (state.runSource === 'remote') {
+      const onProgress = (run: Run) => {
+        if (!controller.signal.aborted) dispatch({ type: 'run_progress', run });
+      };
+      const onCompleted = (run: Run, result: Result, artifact: Artifact, checks: ContractCheck[]) => {
+        if (!controller.signal.aborted) dispatch({ type: 'run_completed', run, result, artifact, checks, requestId });
+      };
+      const onFailed = (run: Run) => {
+        if (!controller.signal.aborted) dispatch({ type: 'run_failed', run, requestId });
+      };
+      if (request.source === 'remote') {
         void startRemoteRun({
           scene,
           requestId,
@@ -631,7 +625,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         startDemoRun({ scene, baseResult, priorityFieldIds, requestId, runId, fail: state.failNext, onProgress, onCompleted, onFailed });
       }
     },
-    [state.runSource, state.failNext],
+    [state.failNext],
   );
 
   if (import.meta.env.DEV) {
@@ -639,42 +633,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (!restoreStartedRef.current) {
-      restoreStartedRef.current = (async () => {
-        const persisted = initialPersistedSession;
-        if (!persisted) return;
-        const dataset = resolvePersistedDataset(persisted);
-        if (!dataset) {
-          dispatch({
-            type: 'dataset_load_error',
-            message: '无法判断本地会话的数据集，已安全回退演示。',
-          });
-          return;
-        }
-        try {
-          const loaded = await loadDataset(dataset);
-          dispatch({ type: 'session_restored', dataset, loaded, persisted });
-        } catch (error) {
-          dispatch({
-            type: 'dataset_load_error',
-            message: `本地会话恢复失败，已安全回退演示：${String((error as Error)?.message ?? error)}`,
-          });
-        }
-      })();
-    }
-    let active = true;
-    void restoreStartedRef.current.finally(() => {
-      if (active) restoringRef.current = false;
-    });
-    return () => { active = false; };
+    const session = initial.restoreYudong;
+    if (!session || datasetRequestRef.current !== 0) return;
+    const request = ++datasetRequestRef.current;
+    void loadDataset('yudong')
+      .then((loaded) => {
+        if (request === datasetRequestRef.current) dispatch({ type: 'session_restored', loaded, session });
+      })
+      .catch((error: unknown) => {
+        if (request !== datasetRequestRef.current) return;
+        const detail = error instanceof Error ? error.message : '请稍后重试';
+        dispatch({ type: 'dataset_load_error', message: `恢复豫东会话失败：${detail}` });
+      });
   }, []);
 
   useEffect(() => {
+    if (state.pendingDataset) return;
     const id = window.setTimeout(() => {
-      if (restoringRef.current) return;
       try {
         const payload: PersistedSession = {
           dataset: state.dataset,
+          demoDraft: state.demoDraft,
           history: state.history,
           currentIndex: state.currentIndex,
           selectedFieldIds: state.selectedFieldIds,
@@ -688,24 +667,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }, 250);
     return () => window.clearTimeout(id);
-  }, [state.dataset, state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
-
-  useEffect(() => {
-    try {
-      if (state.guideOpen) localStorage.removeItem(GUIDE_KEY);
-      else localStorage.setItem(GUIDE_KEY, '1');
-    } catch {
-      // ignore
-    }
-  }, [state.guideOpen]);
+  }, [state.dataset, state.pendingDataset, state.demoDraft, state.history, state.currentIndex, state.selectedFieldIds, state.timeMs, state.compareBaseIndex, state.savedScenes]);
 
   const submit = useCallback(
-    (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => {
-      if (state.dataset === 'yudong') {
-        dispatch({ type: 'dismiss_stale' });
-        dispatch({ type: 'open_saved_rejected', message: '固定样例，不支持改条件' });
-        return;
-      }
+    (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[], source = state.runSource) => {
+      if (state.dataset !== 'demo' || state.pendingDataset || state.activeRequest) return;
       const base = state.history[state.currentIndex];
       const scene = makeRevisionScene(base.scene, changes, priorityFieldIds);
       counterRef.current += 1;
@@ -719,113 +685,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         priorityFieldIds,
         label,
         origin,
+        source,
       };
-      const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+      const runtime = source === 'remote' ? 'sites_functions' : 'local_demo_browser';
       dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId, runtime), request });
       launch(request, base.result);
     },
-    [state.history, state.currentIndex, state.runSource, state.dataset, launch],
+    [state.history, state.currentIndex, state.dataset, state.pendingDataset, state.activeRequest, state.runSource, launch],
   );
 
   const retry = useCallback(() => {
-    if (state.dataset === 'yudong') {
-      dispatch({ type: 'open_saved_rejected', message: '固定样例，不支持改条件' });
-      return;
-    }
     const f = state.lastFailed;
-    if (!f) return;
+    if (!f || state.pendingDataset || state.dataset !== 'demo' || state.activeRequest) return;
     counterRef.current += 1;
     const requestId = `req-${Date.now()}-${counterRef.current}`;
     const runId = `run-${Date.now()}-${counterRef.current}`;
     const request: ActiveRequest = { ...f, requestId, runId, baseIndex: state.currentIndex };
-    const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
+    const runtime = f.source === 'remote' ? 'sites_functions' : 'local_demo_browser';
     dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId, runtime), request });
     launch(request, state.history[state.currentIndex].result);
-  }, [state.lastFailed, state.currentIndex, state.history, state.runSource, state.dataset, launch]);
+  }, [state.lastFailed, state.currentIndex, state.history, state.pendingDataset, state.dataset, state.activeRequest, launch]);
 
   const switchDataset = useCallback(
     (id: DatasetId) => {
-      if (id === stateRef.current.dataset) return;
-      const token = ++datasetLoadTokenRef.current;
-      switchDatasetBusyRef.current = true;
-      loadDataset(id)
+      const request = ++datasetRequestRef.current;
+      dispatch({ type: 'dataset_loading', dataset: id === state.dataset ? null : id });
+      if (id === state.dataset) return;
+      void loadDataset(id)
         .then((loaded) => {
-          if (token === datasetLoadTokenRef.current) {
-            dispatch({ type: 'dataset_loaded', dataset: id, loaded });
-          }
+          if (request !== datasetRequestRef.current) return;
+          abortRef.current?.abort();
+          dispatch({ type: 'dataset_loaded', dataset: id, loaded });
         })
-        .catch((e: unknown) => {
-          if (token === datasetLoadTokenRef.current) {
-            dispatch({ type: 'dataset_load_error', message: String((e as Error)?.message ?? e) });
+        .catch((error: unknown) => {
+          if (request === datasetRequestRef.current) {
+            dispatch({ type: 'dataset_load_error', message: error instanceof Error ? error.message : '请稍后重试' });
           }
-        })
-        .finally(() => {
-          if (token === datasetLoadTokenRef.current) switchDatasetBusyRef.current = false;
         });
     },
-    [],
+    [state.dataset],
   );
-
-  const openSaved = useCallback((id: string) => {
-    const saved = stateRef.current.savedScenes.find((scene) => scene.id === id);
-    if (!saved) {
-      dispatch({ type: 'open_saved_rejected', message: '已保存场景不存在，未打开。' });
-      return;
-    }
-    const dataset = inferSnapshotDataset(saved.snapshot) ?? saved.dataset;
-    if (!dataset) {
-      dispatch({
-        type: 'open_saved_rejected',
-        message: '无法判断已保存场景属于杭州还是豫东，已拒绝打开。',
-      });
-      return;
-    }
-    if (dataset === stateRef.current.dataset) {
-      if (!isSnapshotCompatible(saved.snapshot, stateRef.current.fields)) {
-        dispatch({
-          type: 'open_saved_rejected',
-          message: '已保存场景与当前字段不兼容，已拒绝打开。',
-        });
-      } else {
-        dispatch({ type: 'open_saved', id });
-      }
-      return;
-    }
-    const token = ++datasetLoadTokenRef.current;
-    switchDatasetBusyRef.current = true;
-    loadDataset(dataset)
-      .then((loaded) => {
-        if (token !== datasetLoadTokenRef.current) return;
-        if (!isSnapshotCompatible(saved.snapshot, loaded.fields)) {
-          dispatch({
-            type: 'open_saved_rejected',
-            message: '已保存场景与目标数据集字段不兼容，已拒绝打开。',
-          });
-          return;
-        }
-        dispatch({ type: 'dataset_loaded', dataset, loaded });
-        dispatch({ type: 'open_saved', id });
-      })
-      .catch((error: unknown) => {
-        if (token === datasetLoadTokenRef.current) {
-          dispatch({
-            type: 'open_saved_rejected',
-            message: `打开已保存场景失败，当前会话未改变：${String((error as Error)?.message ?? error)}`,
-          });
-        }
-      })
-      .finally(() => {
-        if (token === datasetLoadTokenRef.current) switchDatasetBusyRef.current = false;
-      });
-  }, []);
-
-  const safeDispatch = useCallback<React.Dispatch<DemoAction>>((action) => {
-    if (action.type === 'open_saved') {
-      openSaved(action.id);
-      return;
-    }
-    dispatch(action);
-  }, [openSaved]);
 
   const value = useMemo<StoreValue>(() => {
     const current = state.history[state.currentIndex];
@@ -833,8 +732,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state.compareBaseIndex !== null && state.compareBaseIndex !== state.currentIndex
         ? state.history[state.compareBaseIndex]
         : null;
-    return { state, dispatch: safeDispatch, current, compareBase, submit, retry, switchDataset, fixedSample: state.dataset === 'yudong' };
-  }, [state, submit, retry, switchDataset, safeDispatch]);
+    const cloudResult = current.run.execution_environment.runtime === 'qoder-cloud-agents';
+    return { state, dispatch, current, compareBase, cloudResult, submit, retry, switchDataset };
+  }, [state, submit, retry, switchDataset]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
