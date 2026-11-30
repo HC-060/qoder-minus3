@@ -75,11 +75,21 @@ interface RunMeta {
   input_parameters: AgentParameterInput;
   dataset: string | null;
   b02_input_json: string | null;
+  request_id: string | null;
+  run_id: string;
+  result_id: string;
+  schedule_artifact_id: string;
+  result_run_id: string;
+  priority_field_ids: string[];
 }
 
-// Deliberately unreliable: process-local only. Replace with persistent atomic storage.
+// Process-local caches only. Run metadata can be reconstructed from Agent events after restart.
 const processCounters = new Map<string, number>();
 const runMeta = new Map<string, RunMeta>();
+
+export function resetRunMetaForTest(): void {
+  runMeta.clear();
+}
 
 class ApiError extends Error {
   constructor(
@@ -91,7 +101,7 @@ class ApiError extends Error {
   }
 }
 
-Deno.serve(async (request) => {
+export async function handleRequest(request: Request): Promise<Response> {
   const headers = { "Cache-Control": "no-store" };
 
   if (request.method === "OPTIONS") {
@@ -136,7 +146,9 @@ Deno.serve(async (request) => {
   } catch (error) {
     return errorResponse(error, headers);
   }
-});
+}
+
+Deno.serve(handleRequest);
 
 async function createRun(
   body: Record<string, unknown>,
@@ -188,6 +200,19 @@ async function createRun(
       "request_id must be a non-empty string",
     );
   }
+  const realtimeB02 = parameters.dataset === B02_YUDONG_DATASET;
+  const requestScene = realtimeB02
+    ? validateB02RequestScene(body.scene, parameters, aoi, sceneId, revision)
+    : null;
+  if (
+    realtimeB02 && (typeof requestId !== "string" || requestId.length === 0)
+  ) {
+    throw new ApiError(
+      400,
+      "invalid_request_id",
+      "request_id must be a non-empty string for b01-yudong",
+    );
+  }
   const pat = Deno.env.get("MINUS3_PAT");
   if (!pat) {
     throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
@@ -231,7 +256,6 @@ async function createRun(
   }
 
   const signal = AbortSignal.timeout(CREATE_TIMEOUT_MS);
-  const realtimeB02 = parameters.dataset === B02_YUDONG_DATASET;
   const agentParameters = {
     ...resolveAgentInputParameters(parameters),
     scene_id: sceneId,
@@ -239,6 +263,9 @@ async function createRun(
   };
   try {
     const sessionId = await createCloudSession(pat, signal);
+    const b02InputJson = realtimeB02
+      ? buildB02InputJson(requestScene!.scene, requestId as string, sessionId)
+      : null;
     runMeta.set(sessionId, {
       scene_id: sceneId,
       revision,
@@ -249,7 +276,13 @@ async function createRun(
         scenario: parameters.scenario,
       },
       dataset: realtimeB02 ? B02_YUDONG_DATASET : null,
-      b02_input_json: realtimeB02 ? B02_YUDONG_INPUT_JSON : null,
+      b02_input_json: b02InputJson,
+      request_id: typeof requestId === "string" ? requestId : null,
+      run_id: sessionId,
+      result_id: `${sessionId}-result`,
+      schedule_artifact_id: `${sessionId}-schedule`,
+      result_run_id: sessionId,
+      priority_field_ids: requestScene?.priority_field_ids ?? [],
     });
     await sendCloudMessage(
       sessionId,
@@ -258,7 +291,18 @@ async function createRun(
         parameters: agentParameters,
         requestId,
         dataset: realtimeB02 ? B02_YUDONG_DATASET : null,
-        b02InputJson: realtimeB02 ? B02_YUDONG_INPUT_JSON : null,
+        b02InputJson,
+        requestMetadata: realtimeB02
+          ? {
+            scene_id: sceneId,
+            revision,
+            request_id: requestId,
+            run_id: sessionId,
+            result_id: `${sessionId}-result`,
+            schedule_artifact_id: `${sessionId}-schedule`,
+            priority_field_ids: requestScene?.priority_field_ids ?? [],
+          }
+          : null,
       },
       pat,
       signal,
@@ -287,25 +331,7 @@ async function getRun(
       "run_id must be a non-empty string",
     );
   }
-  const meta = runMeta.get(runId);
-  if (!meta) {
-    return Response.json({
-      run_id: runId,
-      status: "failed",
-      started_at: null,
-      ended_at: null,
-      execution_environment: {
-        runtime: "qoder-cloud-agents",
-        version: "api-v1",
-      },
-      error: {
-        code: "validation_error",
-        message: "run context lost（进程重启）",
-      },
-      missing_reasons: {},
-      result: null,
-    }, { headers });
-  }
+  let meta = runMeta.get(runId) ?? null;
   const pat = Deno.env.get("MINUS3_PAT");
   if (!pat) {
     throw new ApiError(503, "missing_pat", "MINUS3_PAT is not configured");
@@ -332,31 +358,46 @@ async function getRun(
     .map((event) => textFromEvent(event))
     .filter((value) => value.length > 0)
     .join("\n");
+  if (!meta) {
+    meta = recoverRunMetaFromEvents(events, runId);
+    if (meta) runMeta.set(runId, meta);
+  }
 
   let status: "queued" | "completed" | "failed" = "queued";
   let error: Record<string, unknown> | null = null;
   let result: unknown = null;
   const terminalEvent = text.length > 0 ? agentMessages[0] : failure;
 
-  if (text.length > 0) {
+  if (!meta) {
+    if (text.length > 0 || failure) {
+      status = "failed";
+      error = {
+        code: "validation_error",
+        message: "Run context could not be recovered from Agent events",
+        raw_text_summary: summarizeText(text),
+      };
+    }
+  } else if (text.length > 0) {
     if (meta.dataset === B02_YUDONG_DATASET) {
       try {
-        result = parseB02Result(text);
-        status = "completed";
-      } catch {
-        try {
-          result = assembleB02Fallback(runId, meta);
-          status = "completed";
-        } catch (caught) {
+        const parsed = parseB02Result(text);
+        const mismatch = validateB02ResultIdentity(parsed, meta);
+        if (mismatch) {
           status = "failed";
-          error = {
-            code: "validation_error",
-            message: caught instanceof Error
-              ? caught.message
-              : "B02 fallback validation failed",
-            raw_text_summary: summarizeText(text),
-          };
+          error = mismatch;
+        } else {
+          result = parsed;
+          status = "completed";
         }
+      } catch (caught) {
+        status = "failed";
+        error = {
+          code: "validation_error",
+          message: caught instanceof Error
+            ? caught.message
+            : "B02 Agent output validation failed",
+          raw_text_summary: summarizeText(text),
+        };
       }
     } else {
       try {
@@ -394,8 +435,12 @@ async function getRun(
   } else if (failure) {
     status = "failed";
     error = {
-      code: "agent_failed",
-      message: "Cloud Agents reported a failed event",
+      code: meta?.dataset === B02_YUDONG_DATASET
+        ? "b02_execution_failed"
+        : "agent_failed",
+      message: meta?.dataset === B02_YUDONG_DATASET
+        ? "B02 Agent execution failed; no fixture fallback was applied"
+        : "Cloud Agents reported a failed event",
     };
   }
 
@@ -475,13 +520,18 @@ async function sendCloudMessage(
     requestId: unknown;
     dataset: string | null;
     b02InputJson: string | null;
+    requestMetadata: Record<string, unknown> | null;
   },
   pat: string,
   signal: AbortSignal,
 ): Promise<void> {
   const instruction = input.dataset === B02_YUDONG_DATASET &&
       input.b02InputJson !== null
-    ? `在环境执行：cd "$HOME" && (test -d qoder-minus3 || git clone https://github.com/HC-060/qoder-minus3.git) && cd qoder-minus3 && printf '%s' '${input.b02InputJson}' | python3 -m services.compute。只返回 stdout 的 JSON，不要解释、不要 Markdown 围栏。`
+    ? `${
+      input.requestMetadata
+        ? `MINUS3_REQUEST_METADATA ${JSON.stringify(input.requestMetadata)}\n`
+        : ""
+    }在环境执行：cd "$HOME" && (test -d qoder-minus3 || git clone https://github.com/HC-060/qoder-minus3.git) && cd qoder-minus3 && printf '%s' '${input.b02InputJson}' | python3 -m services.compute。只返回 stdout 的 JSON，不要解释、不要 Markdown 围栏。`
     : [
       "You are the Zero Minus Three parameter extraction agent.",
       "Return ONLY one compact JSON object with exactly these five fields: scenario, temperature_curve_c, threshold_c, field_offsets, notes.",
@@ -584,6 +634,169 @@ async function cloudFetch(
     );
   }
   return payload;
+}
+
+function validateB02RequestScene(
+  value: unknown,
+  parameters: Record<string, unknown>,
+  aoi: unknown,
+  sceneId: string,
+  revision: number,
+): { scene: Record<string, unknown>; priority_field_ids: string[] } {
+  if (revision !== 1) {
+    throw new ApiError(
+      409,
+      "stale_revision",
+      "b01-yudong is a fixed r1 sample",
+    );
+  }
+  const baseline = b02YudongInput.scene as unknown as Record<string, unknown>;
+  const baselineConstraints = baseline.constraints as Record<string, unknown>;
+  if (sceneId !== baseline.scene_id) {
+    throw new ApiError(
+      409,
+      "unsupported_scene_change",
+      "b01-yudong scene_id is fixed",
+    );
+  }
+  for (
+    const key of [
+      "team_count",
+      "departure_time",
+      "blocked_edges",
+      "completed_tasks",
+    ] as const
+  ) {
+    if (
+      JSON.stringify(parameters[key]) !==
+        JSON.stringify(baselineConstraints[key])
+    ) {
+      throw new ApiError(
+        409,
+        "unsupported_scene_change",
+        `b01-yudong ${key} is fixed to the r1 sample`,
+      );
+    }
+  }
+  let priorityFieldIds: string[] = [];
+  if (value !== undefined) {
+    if (!isRecord(value)) {
+      throw new ApiError(
+        400,
+        "validation_error",
+        "scene must be an object when provided",
+      );
+    }
+    if (
+      value.revision !== 1 || value.scene_id !== baseline.scene_id ||
+      !isRecord(value.constraints)
+    ) {
+      throw new ApiError(
+        409,
+        "unsupported_scene_change",
+        "b01-yudong only accepts the fixed r1 Scene",
+      );
+    }
+    const constraints = value.constraints;
+    for (
+      const key of [
+        "team_count",
+        "departure_time",
+        "blocked_edges",
+        "completed_tasks",
+      ] as const
+    ) {
+      if (
+        JSON.stringify(constraints[key]) !==
+          JSON.stringify(baselineConstraints[key])
+      ) {
+        throw new ApiError(
+          409,
+          "unsupported_scene_change",
+          `b01-yudong scene.constraints.${key} is fixed to the r1 sample`,
+        );
+      }
+    }
+    if (JSON.stringify(value.aoi) !== JSON.stringify(aoi)) {
+      throw new ApiError(
+        400,
+        "validation_error",
+        "scene.aoi does not match request aoi",
+      );
+    }
+    if (
+      value.priority_field_ids !== undefined &&
+      (!Array.isArray(value.priority_field_ids) ||
+        !value.priority_field_ids.every((id) => typeof id === "string"))
+    ) {
+      throw new ApiError(
+        400,
+        "validation_error",
+        "scene.priority_field_ids must be a string array",
+      );
+    }
+    priorityFieldIds = Array.isArray(value.priority_field_ids)
+      ? [...value.priority_field_ids] as string[]
+      : [];
+  }
+  return { scene: baseline, priority_field_ids: priorityFieldIds };
+}
+
+function buildB02InputJson(
+  requestScene: Record<string, unknown>,
+  requestId: string,
+  sessionId: string,
+): string {
+  const input = JSON.parse(B02_YUDONG_INPUT_JSON) as Record<string, unknown>;
+  input.scene = requestScene;
+  input.request_id = requestId;
+  input.run_id = sessionId;
+  input.result_id = `${sessionId}-result`;
+  input.schedule_artifact_id = `${sessionId}-schedule`;
+  return JSON.stringify(input);
+}
+
+function validateB02ResultIdentity(
+  result: Record<string, unknown>,
+  meta: RunMeta,
+): Record<string, unknown> | null {
+  const summary = result.input_summary;
+  if (!isRecord(summary)) {
+    return {
+      code: "validation_error",
+      message: "B02 Result input_summary is missing",
+    };
+  }
+  if (
+    summary.scene_id !== meta.scene_id || summary.revision !== meta.revision
+  ) {
+    return {
+      code: "stale_revision",
+      message:
+        `B02 Result scene/revision mismatch: expected ${meta.scene_id} r${meta.revision}`,
+    };
+  }
+  if (
+    summary.request_id !== meta.request_id ||
+    result.run_id !== meta.result_run_id
+  ) {
+    return {
+      code: "validation_error",
+      message: "B02 Result request_id/run_id does not match this Agent session",
+    };
+  }
+  if (
+    result.result_id !== meta.result_id ||
+    !isRecord(result.schedule) || !isRecord(result.schedule.artifact_ref) ||
+    result.schedule.artifact_ref.artifact_id !== meta.schedule_artifact_id
+  ) {
+    return {
+      code: "validation_error",
+      message:
+        "B02 Result result_id/schedule_artifact_id was not allocated for this run",
+    };
+  }
+  return null;
 }
 
 function parseB02Result(text: string): Record<string, unknown> {
@@ -733,47 +946,6 @@ function isResultSource(value: unknown): boolean {
   ].includes(String(value.data_kind)) &&
     typeof value.processing_type === "string" &&
     typeof value.version === "string" && isTimestamp(value.retrieved_at);
-}
-
-function assembleB02Fallback(
-  runId: string,
-  meta: RunMeta,
-) {
-  const input = meta.input_parameters;
-  const temperatureCurve = isFiniteCurve(input.temperature_curve_c)
-    ? input.temperature_curve_c
-    : [...MANIFEST_MODERATE_CURVE_C];
-  const fieldOffsets = normalizeInputOffsets(input.field_offsets) ?? {
-    ...MANIFEST_MODERATE_FIELD_OFFSETS,
-  };
-  const threshold = typeof input.threshold_c === "number" &&
-      Number.isFinite(input.threshold_c) && input.threshold_c <= 0
-    ? input.threshold_c
-    : -2;
-  const scenario =
-    typeof input.scenario === "string" && input.scenario.length > 0
-      ? input.scenario
-      : B02_YUDONG_DATASET;
-  const computed = computePlaceholder({
-    temperature_curve_c: temperatureCurve,
-    threshold_c: threshold,
-    field_offsets: fieldOffsets,
-    start_at: PLACEHOLDER_START_AT,
-  });
-  const result = assembleResult({
-    result_id: `${runId}-result`,
-    run_id: runId,
-    request_id: `placeholder-${runId}`,
-    scene_id: meta.scene_id,
-    revision: meta.revision,
-    operation: "plan_preparation",
-    scenario,
-    notes: "",
-    start_at: PLACEHOLDER_START_AT,
-    computed,
-  });
-  result.quality.quality_note = "B02 执行失败，回退占位";
-  return result;
 }
 
 interface AgentParameters {
@@ -1010,6 +1182,130 @@ function textFromEvent(event: Record<string, unknown>): string {
     .filter((part) => part.type === "text" && typeof part.text === "string")
     .map((part) => part.text as string)
     .join("");
+}
+
+export function recoverRunMetaFromEvents(
+  events: Array<Record<string, unknown>>,
+  expectedRunId?: string,
+): RunMeta | null {
+  const userMessage = events
+    .filter((event) => event.type === "user.message")
+    .map(textFromEvent)
+    .find((text) => text.length > 0);
+  if (!userMessage) return null;
+
+  if (userMessage.includes("在环境执行：")) {
+    const startMarker = "printf '%s' '";
+    const endMarker = "' | python3 -m services.compute";
+    const start = userMessage.indexOf(startMarker);
+    const end = userMessage.indexOf(endMarker, start + startMarker.length);
+    if (start < 0 || end < 0) return null;
+    try {
+      const input = JSON.parse(
+        userMessage.slice(start + startMarker.length, end),
+      );
+      if (!isRecord(input) || !isRecord(input.scene)) return null;
+      const metadata = parseRequestMetadata(userMessage);
+      const sceneId = metadata?.scene_id ?? input.scene.scene_id;
+      const revision = metadata?.revision ?? input.scene.revision;
+      if (
+        typeof sceneId !== "string" || sceneId.length === 0 ||
+        typeof revision !== "number" || !Number.isInteger(revision) ||
+        revision < 1 || sceneId !== input.scene.scene_id ||
+        revision !== input.scene.revision
+      ) return null;
+      const runId = expectedRunId ?? metadata?.run_id ?? input.run_id;
+      const requestId = metadata?.request_id ?? input.request_id;
+      if (typeof runId !== "string" || typeof requestId !== "string") {
+        return null;
+      }
+      if (metadata?.run_id !== undefined && metadata.run_id !== runId) {
+        return null;
+      }
+      const resultId = metadata?.result_id ?? input.result_id;
+      const scheduleArtifactId = metadata?.schedule_artifact_id ??
+        input.schedule_artifact_id;
+      const resultRunId = metadata?.run_id ?? input.run_id;
+      const priorityFieldIds = metadata?.priority_field_ids ?? [];
+      if (
+        typeof resultId !== "string" ||
+        typeof scheduleArtifactId !== "string" ||
+        typeof resultRunId !== "string" || !Array.isArray(priorityFieldIds) ||
+        !priorityFieldIds.every((id) => typeof id === "string")
+      ) return null;
+      return {
+        scene_id: sceneId,
+        revision,
+        input_parameters: {
+          temperature_curve_c: [...MANIFEST_MODERATE_CURVE_C],
+          field_offsets: { ...MANIFEST_MODERATE_FIELD_OFFSETS },
+          threshold_c: -2,
+          scenario: B02_YUDONG_DATASET,
+        },
+        dataset: B02_YUDONG_DATASET,
+        b02_input_json: JSON.stringify(input),
+        request_id: requestId,
+        run_id: runId,
+        result_id: resultId,
+        schedule_artifact_id: scheduleArtifactId,
+        result_run_id: resultRunId,
+        priority_field_ids: [...priorityFieldIds],
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const inputMarker = "Input: ";
+  const inputIndex = userMessage.lastIndexOf(inputMarker);
+  if (inputIndex < 0) return null;
+  try {
+    const input = JSON.parse(
+      userMessage.slice(inputIndex + inputMarker.length),
+    );
+    if (!isRecord(input) || !isRecord(input.parameters)) return null;
+    const parameters = input.parameters;
+    const sceneId = parameters.scene_id;
+    const revision = parameters.revision;
+    if (
+      typeof sceneId !== "string" || sceneId.length === 0 ||
+      typeof revision !== "number" || !Number.isInteger(revision) ||
+      revision < 1
+    ) return null;
+    const runId = expectedRunId ?? "";
+    return {
+      scene_id: sceneId,
+      revision,
+      input_parameters: {
+        temperature_curve_c: parameters.temperature_curve_c,
+        field_offsets: parameters.field_offsets,
+        threshold_c: parameters.threshold_c,
+        scenario: parameters.scenario,
+      },
+      dataset: null,
+      b02_input_json: null,
+      request_id: typeof input.requestId === "string" ? input.requestId : null,
+      run_id: runId,
+      result_id: `${runId}-result`,
+      schedule_artifact_id: `${runId}-schedule`,
+      result_run_id: runId,
+      priority_field_ids: [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parseRequestMetadata(text: string): Record<string, unknown> | null {
+  const marker = "MINUS3_REQUEST_METADATA ";
+  const line = text.split("\n").find((item) => item.startsWith(marker));
+  if (!line) return null;
+  try {
+    const parsed = JSON.parse(line.slice(marker.length));
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function normalizeTimestamp(value: unknown): string | null {
