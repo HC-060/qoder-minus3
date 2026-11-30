@@ -170,7 +170,7 @@ function stateWithLoadedDataset(
   };
 }
 
-function reducer(state: DemoState, action: DemoAction): DemoState {
+export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
     case 'toggle_field': {
       const has = state.selectedFieldIds.includes(action.fieldId);
@@ -590,12 +590,13 @@ interface StoreValue {
   submit: (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => void;
   retry: () => void;
   switchDataset: (id: DatasetId) => void;
+  fixedSample: boolean;
 }
 
-const StoreContext = createContext<StoreValue | null>(null);
+export const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(demoReducer, initialState);
   const counterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const switchDatasetBusyRef = useRef(false);
@@ -700,6 +701,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const submit = useCallback(
     (changes: ConstraintChanges, label: string, origin: 'user_edit' | 'goal', priorityFieldIds: string[]) => {
+      if (state.dataset === 'yudong') {
+        dispatch({ type: 'dismiss_stale' });
+        dispatch({ type: 'open_saved_rejected', message: '固定样例，不支持改条件' });
+        return;
+      }
       const base = state.history[state.currentIndex];
       const scene = makeRevisionScene(base.scene, changes, priorityFieldIds);
       counterRef.current += 1;
@@ -718,10 +724,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'run_started', run: makeQueuedRun(scene, requestId, runId, runtime), request });
       launch(request, base.result);
     },
-    [state.history, state.currentIndex, state.runSource, launch],
+    [state.history, state.currentIndex, state.runSource, state.dataset, launch],
   );
 
   const retry = useCallback(() => {
+    if (state.dataset === 'yudong') {
+      dispatch({ type: 'open_saved_rejected', message: '固定样例，不支持改条件' });
+      return;
+    }
     const f = state.lastFailed;
     if (!f) return;
     counterRef.current += 1;
@@ -731,7 +741,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const runtime = state.runSource === 'remote' ? 'sites_functions' : 'local_demo_browser';
     dispatch({ type: 'run_started', run: makeQueuedRun(f.scene, requestId, runId, runtime), request });
     launch(request, state.history[state.currentIndex].result);
-  }, [state.lastFailed, state.currentIndex, state.history, state.runSource, launch]);
+  }, [state.lastFailed, state.currentIndex, state.history, state.runSource, state.dataset, launch]);
 
   const switchDataset = useCallback(
     (id: DatasetId) => {
@@ -823,7 +833,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state.compareBaseIndex !== null && state.compareBaseIndex !== state.currentIndex
         ? state.history[state.compareBaseIndex]
         : null;
-    return { state, dispatch: safeDispatch, current, compareBase, submit, retry, switchDataset };
+    return { state, dispatch: safeDispatch, current, compareBase, submit, retry, switchDataset, fixedSample: state.dataset === 'yudong' };
   }, [state, submit, retry, switchDataset, safeDispatch]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

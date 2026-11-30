@@ -133,9 +133,18 @@ export interface RunResponse {
   result?: unknown;
 }
 
-export async function gatewayCreateRun(scene: Scene, requestId: string, dataset: 'b01-yudong' | 'fixture', signal?: AbortSignal): Promise<CreateRunResponse> {
-  const body = {
+function priorityFieldIdsFromScene(scene: Scene): string[] {
+  for (const assumption of [...scene.assumptions].reverse()) {
+    const match = assumption.match(/用户优先田块\s+(.+?)；/);
+    if (match) return match[1].split('、').map((id) => id.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+export function buildCreateRunBody(scene: Scene, requestId: string, dataset: 'b01-yudong' | 'fixture') {
+  return {
     aoi: scene.aoi,
+    scene: { ...scene, priority_field_ids: priorityFieldIdsFromScene(scene) },
     parameters: {
       dataset,
       scene_id: scene.scene_id,
@@ -147,6 +156,10 @@ export async function gatewayCreateRun(scene: Scene, requestId: string, dataset:
     },
     request_id: requestId,
   };
+}
+
+export async function gatewayCreateRun(scene: Scene, requestId: string, dataset: 'b01-yudong' | 'fixture', signal?: AbortSignal): Promise<CreateRunResponse> {
+  const body = buildCreateRunBody(scene, requestId, dataset);
   let resp: Response;
   try {
     resp = await fetch(`${GATEWAY_BASE}${GATEWAY_PATH}?action=create_run`, {

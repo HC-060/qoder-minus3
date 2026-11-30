@@ -12,7 +12,10 @@ const STAGES: { key: RunStatus; label: string }[] = [
 // 失败 code → 主操作（C 2026-11-28 枚举）
 const FAIL_ACTION: Record<string, { label: string; retry: boolean }> = {
   validation_error: { label: '调整参数后重试', retry: true },
-  stale_revision: { label: '重新提交当前场景', retry: true },
+  stale_revision: { label: '固定样例仅支持 r1', retry: false },
+  unsupported_scene_change: { label: '固定样例不支持改条件', retry: false },
+  scene_mismatch: { label: '刷新场景后再提交', retry: false },
+  request_mismatch: { label: '刷新请求后再提交', retry: false },
   run_not_found: { label: '重试', retry: true },
   rate_limited: { label: '稍后重试', retry: true },
   quota_exceeded: { label: '重试', retry: true },
@@ -20,13 +23,17 @@ const FAIL_ACTION: Record<string, { label: string; retry: boolean }> = {
   internal: { label: '重试', retry: true },
 };
 
+export function failActionForCode(code: string): { label: string; retry: boolean } {
+  return FAIL_ACTION[code] ?? { label: '重试', retry: true };
+}
+
 export function StatusBanner() {
   const { state, dispatch, current, retry } = useStore();
   const run = state.activeRun;
   const inFlight = run !== null && run.status !== 'failed' && run.status !== 'completed' && run.status !== 'cancelled';
   const failed = run !== null && run.status === 'failed';
   const failCode = failed ? String((run?.error as { code?: string } | null)?.code ?? '') : '';
-  const action = FAIL_ACTION[failCode] ?? { label: '重试', retry: true };
+  const action = failActionForCode(failCode);
 
   return (
     <div className="status-banner" aria-live="polite">

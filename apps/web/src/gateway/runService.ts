@@ -39,6 +39,7 @@ const ERROR_HINT: Record<string, string> = {
   invalid_cloud_response: 'Cloud Agents 返回异常，旧结果已保留。',
   agent_failed: '云端 Agent 执行失败，旧结果已保留。',
   scene_mismatch: '云端结果的 scene/revision 与当前场景不一致，已丢弃。',
+  request_mismatch: '云端结果的 request_id 与当前请求不一致，已丢弃。',
   network: '无法连接云端网关（网络或部署不可达）。',
   bad_response: '网关返回格式异常。',
   timeout: '轮询超时，任务可能仍在后台执行。',
@@ -186,6 +187,14 @@ export async function startRemoteRun(opts: RemoteRunOptions): Promise<void> {
       const sum = result.input_summary;
       if (sum?.scene_id !== scene.scene_id || sum?.revision !== scene.revision) {
         opts.onMismatch(run, `返回 ${sum?.scene_id ?? '?'} · r${sum?.revision ?? '?'}，当前 ${scene.scene_id} · r${scene.revision}`);
+        return;
+      }
+      if (sum?.request_id !== requestId) {
+        opts.onFailed(failRun(
+          { ...run, status: 'computing' },
+          'request_mismatch',
+          `返回 request_id ${sum?.request_id ?? '?'}，当前请求 ${requestId}；结果已丢弃，旧版本未覆盖。`,
+        ));
         return;
       }
       // 1) ajv 校验：scene / result / run 全通过才落地。

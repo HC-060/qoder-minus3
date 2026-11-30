@@ -4,6 +4,7 @@ import type { Field, WeatherSeries, Scene, Result, Run, Artifact } from '../cont
 import { fixtureScene, fixtureResult, fixtureRun, fixtureArtifact, baselineReport, fixtureWeather } from '../contracts/fixtures';
 import type { ContractCheck } from '../contracts/fixtures';
 import { demoFields, ms, nowIsoLocal } from './demoData';
+import b02YudongInput from '../../../../data/catalog/b01/b02-yudong-input.json' with { type: 'json' };
 
 export type DatasetId = 'demo' | 'yudong';
 
@@ -35,6 +36,30 @@ export interface LoadedDataset {
   base: { result: Result; run: Run; artifact: Artifact; checks: ContractCheck[]; label: string };
 }
 
+export function sceneInputFingerprint(scene: Scene) {
+  return {
+    departure_time: scene.constraints.departure_time,
+    time_window: scene.time_window,
+    team_count: scene.constraints.team_count,
+    blocked_edges: scene.constraints.blocked_edges,
+    completed_tasks: scene.constraints.completed_tasks,
+  };
+}
+
+export function b02ResultMatchesScene(result: Result, scene: Scene): boolean {
+  const sample = b02YudongInput.scene as unknown as Scene;
+  return result.input_summary?.scene_id === scene.scene_id &&
+    result.input_summary?.revision === scene.revision &&
+    JSON.stringify(sceneInputFingerprint(scene)) === JSON.stringify(sceneInputFingerprint(sample)) &&
+    result.metrics?.team_count === sample.constraints.team_count &&
+    JSON.stringify(
+      result.preparation_tasks
+        .filter((task) => task.status === 'completed_locked')
+        .map((task) => task.field_id)
+        .sort(),
+    ) === JSON.stringify([...sample.constraints.completed_tasks].sort());
+}
+
 async function fetchJson<T>(path: string): Promise<T> {
   const resp = await fetch(path);
   if (!resp.ok) throw new Error(`加载场景失败 ${path}：HTTP ${resp.status}`);
@@ -43,7 +68,9 @@ async function fetchJson<T>(path: string): Promise<T> {
 
 // 豫东基线：若 public/scenes 中存在 b02-yudong-result.json，则用它；否则构造"数据包预览"Result。
 async function yudongBaseline(bundle: SceneBundle): Promise<LoadedDataset['base']> {
-  let result: Result | null = bundle.result;
+  let result: Result | null = bundle.result && b02ResultMatchesScene(bundle.result, bundle.scene)
+    ? bundle.result
+    : null;
   let run: Run | null = null;
   let artifact: Artifact | null = null;
   let checks: ContractCheck[] = [];
@@ -54,7 +81,7 @@ async function yudongBaseline(bundle: SceneBundle): Promise<LoadedDataset['base'
       const raw = await fetchJson<Result | { result?: Result }>('/scenes/b02-yudong-result.json');
       const candidate = (raw as { result?: Result }).result ?? (raw as Result);
       // scene_id 必须与当前场景一致，否则不采用（避免 scene_mismatch）。
-      if (candidate && candidate.result_id && candidate.input_summary?.scene_id === bundle.scene.scene_id) {
+      if (candidate && candidate.result_id && b02ResultMatchesScene(candidate, bundle.scene)) {
         result = candidate;
         run = null;
         artifact = null;
@@ -91,7 +118,7 @@ async function yudongBaseline(bundle: SceneBundle): Promise<LoadedDataset['base'
       missing_reasons: { byte_count: '离线结果未附文件。', checksum_value: '无文件可校验。', valid_until: '无有效期。' },
       data_kind: result.data_kind,
     };
-    return { result, run: runOk, artifact: art, checks, label: 'r1 基线 · 豫东 B02 结果' };
+    return { result, run: runOk, artifact: art, checks, label: `r${bundle.scene.revision} 基线 · 豫东 B02 结果` };
   }
 
   // 无结果：数据包预览（全未排程，如实标注）

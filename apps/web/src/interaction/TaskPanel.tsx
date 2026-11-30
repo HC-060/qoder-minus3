@@ -21,7 +21,7 @@ function slackLabel(t: PreparationTask): string {
 }
 
 export function TaskPanel() {
-  const { state, dispatch, current, compareBase, submit } = useStore();
+  const { state, dispatch, current, compareBase, submit, fixedSample } = useStore();
   const tasks = current.result.preparation_tasks;
   const busy = state.activeRequest !== null;
   const lockedFields = current.scene.constraints.completed_tasks;
@@ -88,12 +88,12 @@ export function TaskPanel() {
                 <td title={t.slack_s === null ? '缺失' : `${t.slack_s} s`}>{slackLabel(t)}</td>
                 <td>
                   <span className={`state-tag state-${st}`}>{STATE_LABEL[st]}</span>
-                  {t.status === 'scheduled' && (
+                  {!fixedSample && t.status === 'scheduled' && (
                     <button type="button" className="mini-btn" disabled={busy} onClick={() => lock(t.field_id)} title="标记该田块已完成并锁定；重算只安排未完成部分">
                       锁定
                     </button>
                   )}
-                  {t.status === 'completed_locked' && (
+                  {!fixedSample && t.status === 'completed_locked' && (
                     <button type="button" className="mini-btn" disabled={busy} onClick={() => unlock(t.field_id)} title="解除锁定并重新排程">
                       解除
                     </button>
@@ -107,6 +107,7 @@ export function TaskPanel() {
       {tasks.filter((t) => t.status === 'unscheduled').map((t) => (
         <p key={t.task_id} className="task-reason">{t.task_id}：{t.reason}</p>
       ))}
+      {fixedSample && <p className="demo-note" role="status">固定样例，不支持改条件</p>}
       <p className="demo-note">北京时间（+08:00）；余量存储为秒；“按时完成”不等于免受冻害；无有依据阈值，不做风险分级。</p>
     </section>
   );

@@ -19,7 +19,7 @@ const EDGES = [
 ];
 
 export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () => void; onOpenGuide: () => void }) {
-  const { state, dispatch, current, submit } = useStore();
+  const { state, dispatch, current, submit, fixedSample } = useStore();
   const busy = state.activeRequest !== null;
   const departMs = ms(current.scene.constraints.departure_time);
   const sceneDate = current.scene.constraints.departure_time.slice(0, 10);
@@ -48,6 +48,7 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
 
   return (
     <div className="rail" role="toolbar" aria-label="沙盘控制轨">
+      {fixedSample && <span className="rail-label" role="status">固定样例，不支持改条件</span>}
       <div className="rail-group">
         <span className="rail-label"><IconClock />速度</span>
         <select
@@ -63,24 +64,25 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
       </div>
       <div className="rail-group">
         <span className="rail-label"><IconClock />出发</span>
-        <button type="button" className="rail-step" aria-label="出发提前10分钟" disabled={busy} onClick={() => shiftDeparture(-10)}><IconMinus /></button>
+        <button type="button" className="rail-step" aria-label="出发提前10分钟" disabled={busy || fixedSample} onClick={() => shiftDeparture(-10)}><IconMinus /></button>
         <input
           type="time"
           className="rail-time"
           value={hhmmIn8(departMs)}
           aria-label="出发时间（北京时间）"
+          disabled={busy || fixedSample}
           onChange={(e) => {
             if (!e.target.value || busy) return;
             submit({ departure_time: `${sceneDate}T${e.target.value}:00+08:00` }, `出发时间 ${e.target.value}`, 'user_edit', []);
           }}
         />
-        <button type="button" className="rail-step" aria-label="出发推迟10分钟" disabled={busy} onClick={() => shiftDeparture(10)}><IconPlus /></button>
+        <button type="button" className="rail-step" aria-label="出发推迟10分钟" disabled={busy || fixedSample} onClick={() => shiftDeparture(10)}><IconPlus /></button>
       </div>
       <div className="rail-group">
         <span className="rail-label"><IconUsers />队伍</span>
-        <button type="button" className="rail-step" aria-label="队伍减一" disabled={busy || current.scene.constraints.team_count <= 1} onClick={() => setTeam(current.scene.constraints.team_count - 1)}><IconMinus /></button>
+        <button type="button" className="rail-step" aria-label="队伍减一" disabled={busy || fixedSample || current.scene.constraints.team_count <= 1} onClick={() => setTeam(current.scene.constraints.team_count - 1)}><IconMinus /></button>
         <span className="rail-value">{current.scene.constraints.team_count}</span>
-        <button type="button" className="rail-step" aria-label="队伍加一" disabled={busy || current.scene.constraints.team_count >= 2} onClick={() => setTeam(current.scene.constraints.team_count + 1)}><IconPlus /></button>
+        <button type="button" className="rail-step" aria-label="队伍加一" disabled={busy || fixedSample || current.scene.constraints.team_count >= 2} onClick={() => setTeam(current.scene.constraints.team_count + 1)}><IconPlus /></button>
       </div>
       <div className="rail-group">
         <span className="rail-label"><IconVeil />底图</span>
@@ -101,7 +103,7 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
           className="rail-select"
           value={blockedKey}
           aria-label="道路阻断边（演示，两端节点间双向不可通行）"
-          disabled={busy}
+          disabled={busy || fixedSample}
           onChange={(e) => applyBlocked(e.target.value)}
         >
           <option value="">无</option>
@@ -134,7 +136,7 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
         <span className="rail-label">版本</span>
         <button type="button" className="rail-step" aria-label="撤销" disabled={state.currentIndex <= 0 || busy} onClick={() => dispatch({ type: 'undo' })}><IconUndo /></button>
         <button type="button" className="rail-step" aria-label="重做" disabled={state.currentIndex >= state.history.length - 1 || busy} onClick={() => dispatch({ type: 'redo' })}><IconRedo /></button>
-        <button
+        {!fixedSample && <button
           type="button"
           className="rail-step"
           aria-label="重算当前场景（不改条件，revision 不变）"
@@ -143,7 +145,7 @@ export function ControlRail({ onOpenScenes, onOpenGuide }: { onOpenScenes: () =>
           onClick={() => submit({}, '重算当前场景', 'user_edit', [])}
         >
           重算
-        </button>
+        </button>}
         <span className="rail-value mono">r{current.scene.revision}/{state.history.length}</span>
       </div>
       <div className="rail-group">

@@ -6,7 +6,7 @@ import type { GoalProposal } from '../contracts/types';
 import { hhmmIn8, ms } from '../demo/demoData';
 
 export function GoalBar() {
-  const { state, dispatch, current, submit } = useStore();
+  const { state, dispatch, current, submit, fixedSample } = useStore();
   const [text, setText] = useState('');
   const [proposal, setProposal] = useState<GoalProposal | null>(null);
   const busy = state.activeRequest !== null;
@@ -65,9 +65,10 @@ export function GoalBar() {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') doParse(); }}
         />
-        <button type="button" onClick={doParse} disabled={busy || text.trim() === ''}>解析</button>
-        <button type="button" className="primary" onClick={doSubmit} disabled={!canSubmit}>提交计算</button>
+        <button type="button" onClick={doParse} disabled={fixedSample || busy || text.trim() === ''}>解析</button>
+        {!fixedSample && <button type="button" className="primary" onClick={doSubmit} disabled={!canSubmit}>提交计算</button>}
       </div>
+      {fixedSample && <p className="demo-note" role="status">固定样例，不支持改条件</p>}
       {proposal && (
         <div className="goal-proposal">
           <p className="demo-note">

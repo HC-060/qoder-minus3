@@ -37,7 +37,7 @@ function MetaValue({ weather, k, unit }: { weather: WeatherSeries; k: keyof Weat
 }
 
 export function ResearchDrawer() {
-  const { state, dispatch, current, compareBase, submit } = useStore();
+  const { state, dispatch, current, compareBase, submit, fixedSample } = useStore();
   const busy = state.activeRequest !== null;
 
   useEffect(() => {
@@ -240,29 +240,33 @@ export function ResearchDrawer() {
           <h4>假设</h4>
           <ul>{result.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
           <h4>敏感性试验（另建 revision，不覆盖基线）</h4>
-          <div className="export-row">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                submit(
-                  { departure_time: isoIn8(ms(scene.constraints.departure_time) + 10 * 60000) },
-                  '敏感性试验：出发+10分',
-                  'user_edit',
-                  [],
-                )
-              }
-            >
-              出发 +10 分
-            </button>
-            <button
-              type="button"
-              disabled={busy || scene.constraints.team_count >= 2}
-              onClick={() => submit({ team_count: scene.constraints.team_count + 1 }, '敏感性试验：队伍+1', 'user_edit', [])}
-            >
-              队伍 +1
-            </button>
-          </div>
+          {fixedSample ? (
+            <p className="demo-note" role="status">固定样例，不支持改条件</p>
+          ) : (
+            <div className="export-row">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  submit(
+                    { departure_time: isoIn8(ms(scene.constraints.departure_time) + 10 * 60000) },
+                    '敏感性试验：出发+10分',
+                    'user_edit',
+                    [],
+                  )
+                }
+              >
+                出发 +10 分
+              </button>
+              <button
+                type="button"
+                disabled={busy || scene.constraints.team_count >= 2}
+                onClick={() => submit({ team_count: scene.constraints.team_count + 1 }, '敏感性试验：队伍+1', 'user_edit', [])}
+              >
+                队伍 +1
+              </button>
+            </div>
+          )}
           <p className="demo-note">试验是人为扰动情景，不是置信区间；基线与旧版本保留在版本链。</p>
           <h4>质量</h4>
           <p>{result.quality.quality_status}：{result.quality.quality_note}</p>
